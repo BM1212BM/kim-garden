@@ -92,6 +92,8 @@
   .more summary { list-style: none; } .more .tasks { color: var(--ink); } .more summary::-webkit-details-marker { display: none; }
   .editable { cursor: pointer; }
   li.editable .ed { margin-left: auto; padding-left: 8px; font-size: 12.5px; color: var(--leaf); flex: 0 0 auto; }
+  .shq { display: flex; gap: 8px; margin: -2px 0 10px; }
+  .shq button { flex: 1; margin: 0; }
   .sheet button.danger { color: #c0563f; }
   .gc-acts { display: flex; gap: 8px; margin: 12px 0 4px; }
   .gc-acts button { flex: 1; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 6px; font: inherit; font-size: 13.5px; color: var(--ink); cursor: pointer; }
@@ -207,6 +209,11 @@
   .rtc { text-align: right; font-weight: 700; font-size: 13px; }
   .rtc.ok { color: var(--leaf); }
   .rtleg .c { width: 14px; height: 14px; font-size: 9px; margin: 0 2px 0 6px; --tc: var(--leaf); }
+  .flash { animation: flash 1.6s ease-out 1; border-radius: 8px; }
+  @keyframes flash { 0%, 30% { background: color-mix(in srgb, var(--leaf) 22%, transparent); } 100% { background: transparent; } }
+  .shq { display: flex; gap: 8px; margin: -2px 0 10px; }
+  .shq button { flex: 1; margin: 0; }
+  .sheet button.danger { color: #b3261e; border-color: #e7b7b2; }
   .rbox { margin: 12px 0 4px; }
   .rbox .tsec .linkbtn { margin-left: auto; font-weight: 600; }
   .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -321,7 +328,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v31";
+const VERSION = "v32";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -1197,6 +1204,21 @@ const clickDays = (d, today) => (e) => {
 };
 
 // ⋯ ของแต่ละงาน: ทำไปบางส่วน · เลื่อน (เฉพาะวันนี้) · ความสำคัญ/ความยาก
+// จากหน้าวันนี้ → เด้งไปที่งานนั้นในหน้าเป้าหมาย (เปิดการ์ดเป้า เลื่อนไปหา และกะพริบให้เห็น)
+const cutS = (t, n) => (String(t).length > n ? String(t).slice(0, n - 1) + "…" : String(t));
+function jumpToTask(gid, tid) {
+  openTab("goals"); setGV("goals");
+  const go = () => {
+    const card = document.querySelector(`#goal-cards details[data-gid="${gid}"]`);
+    if (!card) return false;
+    card.open = true;
+    const row = card.querySelector(`[data-edit="${tid}"]`) || card;
+    row.scrollIntoView({ behavior: "smooth", block: "center" });
+    row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+    return true;
+  };
+  if (!go()) setTimeout(go, 400);
+}
 function rowSheet(x, today) {
   if (!x) return;
   const tmr = DAYS.days.find((d) => dayRel(d.day) === 1)?.day, max = new Date(Date.parse(DAYS.today) + 90 * 864e5).toISOString().slice(0, 10);
@@ -1204,6 +1226,7 @@ function rowSheet(x, today) {
   const isExt = String(x.title).startsWith("📅");
   const openRow = !x.result && dayRel(DAYS.days[DAY_I].day) <= 0;
   const bg = openSheet(`<h4>${escapeHtml(x.title)}</h4>
+    ${(x.gid || x.tid) && !isExt ? `<div class="shq">${x.gid ? `<button data-jump>🎯 ${L(`ดูในเป้า${x.gname ? ` "${escapeHtml(cutS(x.gname, 18))}"` : ""}`, "Open in goal")}</button>` : ""}${x.tid && !x.routine && !x.result ? `<button class="danger" data-del>🗑 ${L("ลบงาน", "Delete")}</button>` : ""}</div>` : ""}
     ${today && !x.result && !x.started ? `<button class="primary" data-start="1">▶ ${L("เริ่มทำ (คิมจับเวลาให้)", "Start (Kim tracks time)")}</button>` : ""}
     ${x.tid && !isExt ? `<label class="fl">📝 ${L("โน้ต / รายละเอียด", "Notes / details")}<textarea name="tnote" rows="4" maxlength="4000" placeholder="${L("คำถามที่จะถาม ของที่ต้องเตรียม ลิงก์ ฯลฯ", "Questions, things to prepare, links…")}">${escapeHtml(x.note || "")}</textarea></label><button data-savenote="1">${L("บันทึกโน้ต", "Save note")}</button>` : ""}
     ${openRow ? `<p class="sh">⏳ ทำไปบางส่วนแล้ว ยังไม่เสร็จ</p><p>${x.routine ? "นับเป็นวันที่ได้ทำ" : "นับเป็นวันที่ได้ทำ คิมย้ายส่วนที่เหลือไปวันถัดไปให้"}</p>
@@ -1217,6 +1240,15 @@ function rowSheet(x, today) {
       <p>คิมเดาให้ตอนจดงาน ปรับเองได้ · วันเบาๆ คิมเลือกงานง่ายและงานสำคัญก่อน</p>` : ""}
     <button data-x>ปิด</button>`);
   bg.querySelector(".sheet").addEventListener("click", (e) => {
+    if (e.target.closest("[data-jump]")) { bg.remove(); return jumpToTask(x.gid, x.tid); }
+    const del = e.target.closest("[data-del]");
+    if (del) {
+      if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = L("แตะอีกครั้งเพื่อยืนยันลบ (ลบออกจากเป้าด้วย)", "Tap again to confirm"); return; }
+      bg.remove();
+      const d = DAYS?.days?.[DAY_I ?? 0]; if (d) d.items = d.items.filter((i) => i.pid !== x.pid);
+      drawDays();
+      return act(`a=task_del&t=${x.tid}`).then(() => reloadGarden().catch(() => null));
+    }
     if (e.target.closest("[data-start]")) { bg.remove(); return act(`a=pstart&p=${x.pid}`); }
     if (e.target.closest("[data-savenote]")) {
       const note = bg.querySelector("[name=tnote]").value.trim();
