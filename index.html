@@ -215,6 +215,18 @@
   .shq button { flex: 1; margin: 0; }
   .sheet button.danger { color: #b3261e; border-color: #e7b7b2; }
   details.gsec > summary { list-style: none; cursor: pointer; }
+  ol.subl { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+  ol.subl li { padding: 2px 0; }
+  ol.subl li.done { text-decoration: line-through; opacity: .6; }
+  ul.subed { list-style: none; padding: 0; margin: 4px 0 8px; }
+  ul.subed li span { flex: 1; min-width: 0; }
+  ul.subed li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  ul.subed li.done span { text-decoration: line-through; color: var(--muted); }
+  .sheet ul.subed button, ul.subed button { width: auto; flex: none; margin: 0; border: 0; background: none; color: var(--muted); font-size: 15px; padding: 2px 8px; min-height: 0; }
+  .tsubs { margin-top: 6px; font-size: 14px; line-height: 2; }
+  .tsubs .sbx { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--soil); background: #fff; vertical-align: middle; margin-right: 8px; font-size: 13px; line-height: 1; color: #fff; padding: 0; }
+  .tsubs .sbx.on { background: var(--leaf); border-color: var(--leaf); }
+  .tsubs .sdone { text-decoration: line-through; color: var(--muted); }
   .ycard { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--leaf); border-radius: 14px; padding: 10px 14px; margin: 0 0 8px; }
   .ycard.yempty { border-left-color: var(--soil); color: var(--muted); font-size: 14px; margin-bottom: 12px; }
   .ycard .yh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
@@ -354,7 +366,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v38";
+const VERSION = "v39";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -515,15 +527,20 @@ const whenTag = (t, today) => t.status === "done" ? (t.done_on ? ` <span class="
   : t.fixed ? ` <span class="when due">📌 ${t.fixed.day === today ? "วันนี้" : `${DAY[new Date(t.fixed.day + "T00:00:00Z").getUTCDay()]} ${thDate(t.fixed.day)}`} ${t.fixed.at}${t.minutes > 5 ? `–${(() => { const m = Number(t.fixed.at.slice(0, 2)) * 60 + Number(t.fixed.at.slice(3)) + t.minutes; return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; })()}` : ""}</span>`
   : (t.est ? ` <span class="when est">≈ ${t.est === today ? "วันนี้" : `${DAY[new Date(t.est + "T00:00:00Z").getUTCDay()]} ${thDate(t.est)}`}</span>` : "")
   + (t.due ? ` <span class="when ${t.due < today ? "late" : "due"}">${t.due < today ? "เลยกำหนด" : "ส่ง"} ${thDate(t.due)}</span>` : "");
-const taskLi = (t, today) => `<li class="${t.status === "done" ? "done" : ""}${t.id && t.status === "todo" ? " editable" : ""}"${t.id && t.status === "todo" ? ` data-edit="${t.id}"` : ""}><span class="mk"></span><span class="t">${escapeHtml(t.title.replace(/^🧳 /, "🧳 "))}${t.status === "todo" ? badges(t) : ""}${t.note ? " 📝" : ""}${whenTag(t, today)}</span>${t.id && t.status === "todo" ? '<span class="ed">แก้</span>' : ""}</li>`;
+const subTag = (t) => t.subs?.length ? ` <span class="when">${t.subMode === "seq" ? "🧩" : "☑️"} ${t.subs.filter((k) => k.status === "done").length}/${t.subs.length}</span>` : "";
+const subList = (t, today) => t.subs?.length ? `<ol class="subl">${t.subs.map((k) => `<li class="${k.status === "done" ? "done" : ""}${k.status === "todo" ? " editable" : ""}"${k.status === "todo" ? ` data-edit="${k.id}"` : ""}>${escapeHtml(k.title)}${t.subMode === "seq" && k.status === "todo" ? whenTag(k, today) : ""}</li>`).join("")}</ol>` : "";
+const taskLi = (t, today) => `<li class="${t.status === "done" ? "done" : ""}${t.id && t.status === "todo" ? " editable" : ""}"${t.id && t.status === "todo" ? ` data-edit="${t.id}"` : ""}><span class="mk"></span><span class="t">${escapeHtml(t.title.replace(/^🧳 /, "🧳 "))}${t.status === "todo" ? badges(t) : ""}${t.note ? " 📝" : ""}${t.kind === "group" ? "" : whenTag(t, today)}${subTag(t)}${subList(t, today)}</span>${t.id && t.status === "todo" ? '<span class="ed">แก้</span>' : ""}</li>`;
 
 function goalCard(g, today, open) {
   const rk = roleKey(g);
-  const steps = g.tasks.filter((t) => t.status !== "routine");
+  const kidsOf = (id) => g.tasks.filter((k) => k.parent === id);
+  const top = g.tasks.filter((t) => t.status !== "routine" && !t.parent).map((t) => (t.subMode ? { ...t, subs: kidsOf(t.id) } : t));
+  const steps = g.tasks.filter((t) => t.status !== "routine" && t.kind !== "group" && t.kind !== "sub");   // นับงานจริง (งานแม่แบบแยกวันนับที่งานลูก)
   const routines = g.tasks.filter((t) => t.status === "routine");
   const done = steps.filter((t) => t.status === "done").length;
-  const tkey = (t) => t.fixed?.day || t.locked || t.est || t.due || "9999";
-  const todo = steps.filter((t) => t.status !== "done").sort((a, b) => tkey(a).localeCompare(tkey(b)) || (a.pri ?? 2) - (b.pri ?? 2));   // เรียงตามวันที่จะทำ/กำหนดส่ง
+  const tkey0 = (t) => t.fixed?.day || t.locked || t.est || t.due || "9999";
+  const tkey = (t) => t.kind === "group" ? (t.subs || []).filter((k) => k.status === "todo").map(tkey0).sort()[0] || tkey0(t) : tkey0(t);
+  const todo = top.filter((t) => t.status !== "done").sort((a, b) => tkey(a).localeCompare(tkey(b)) || (a.pri ?? 2) - (b.pri ?? 2));   // เรียงตามวันที่จะทำ/กำหนดส่ง
   const rDone = routines.reduce((s, t) => s + Math.min(t.weekDone, Math.min(t.weekTarget, 7)), 0);
   const rTarget = routines.reduce((s, t) => s + Math.min(t.weekTarget, 7), 0);
   // ความคืบหน้า (สะสม ไม่เริ่มใหม่): เป้าที่มีงานทีละขั้น = งานที่เสร็จทั้งหมด / งานทั้งหมด · เป้าที่มีแต่กิจวัตร = ทำครบกี่ครั้งใน 7 วันล่าสุด
@@ -545,7 +562,7 @@ function goalCard(g, today, open) {
     const n = Math.min(t.weekTarget, 7), k = Math.min(t.weekDone, n);
     return `<div class="rt${t.id ? " editable" : ""}"${t.id ? ` data-edit="${t.id}"` : ""}><span class="rt-name">${escapeHtml(t.title)}</span><span class="rt-when">${freq(t)}${mins(t.minutes)}</span><span class="rt-count ${k >= n ? "ok" : ""}"><b>${k}/${n}</b><small>7 วันล่าสุด</small></span></div>`;
   }).join("");
-  const SHOW = 3, doneList = steps.filter((t) => t.status === "done");   // เห็นแค่ 3 งานถัดไป ที่เหลือพับตามช่วงเวลา
+  const SHOW = 3, doneList = top.filter((t) => t.status === "done");   // เห็นแค่ 3 งานถัดไป ที่เหลือพับตามช่วงเวลา
   const late = todo.filter((t) => t.due && t.due < today);
   const wk7 = addD(today, 7), restT = todo.slice(SHOW);
   const wk = restT.filter((t) => tkey(t) <= wk7), later = restT.filter((t) => tkey(t) > wk7);
@@ -850,6 +867,28 @@ function errandSheet(t) {
     send(q.toString(), sv, "กำลังบันทึก…");
   });
 }
+// 🧩 งานย่อย: แยกวันตามลำดับ (seq) / ทำรวดเดียว (check)
+function subBlock(t, kids) {
+  const errand = t.kind === "errand" || t.errand;
+  return `<p class="sh">🧩 งานย่อย${kids.length ? ` · ${kids.filter((k) => k.status === "done").length}/${kids.length}` : ""}</p>
+    ${kids.length ? `<ul class="subed">${kids.map((k) => `<li class="${k.status === "done" ? "done" : ""}"><span>${escapeHtml(k.title)}</span><button data-subdel="${k.id}" aria-label="ลบงานย่อย">✕</button></li>`).join("")}</ul>` : `<p>แตกงานนี้เป็นขั้นย่อย เช่น หาข้อมูล → จำสคริปต์ → ทำสไลด์</p>`}
+    ${!errand ? `<div class="seg">${[["seq", "🧩 แยกวันตามลำดับ"], ["check", "☑️ ทำรวดเดียว"]].map(([k, l]) => kids.length ? `<button data-submode="${k}" aria-pressed="${(t.subMode || "seq") === k}">${l}</button>` : `<button data-nm="${k}" aria-pressed="${k === "seq"}">${l}</button>`).join("")}</div>
+    <p>${(t.subMode || "seq") === "seq" || !kids.length ? "แยกวัน = คิมจัดทีละขั้นคนละวัน ขั้นแรกหลุด ที่เหลือเลื่อนตาม · ทำรวดเดียว = ขึ้นวันเดียวเป็นเช็กลิสต์ ติ๊กทีละข้อ" : "ทำรวดเดียว = ขึ้นวันเดียวเป็นเช็กลิสต์ ติ๊กทีละข้อ ข้อที่เหลือยกไปวันถัดไป"}</p>` : `<p>งานทั่วไปเป็นเช็กลิสต์ ทำรวดเดียวในวันเดียว</p>`}
+    <label class="fl">เพิ่มงานย่อย (บรรทัดละ 1 อย่าง)<textarea name="subs" rows="3" maxlength="1500" placeholder="หาข้อมูล&#10;จำสคริปต์&#10;ทำสไลด์"></textarea></label>
+    <button data-subadd>+ เพิ่มงานย่อย</button>`;
+}
+function subClick(e, t, sh) {
+  const sd = e.target.closest("[data-subdel]");
+  if (sd) return { data: `a=sub_del&t=${sd.dataset.subdel}`, btn: sd, busy: "…" };
+  const sm = e.target.closest("[data-submode]");
+  if (sm) return sm.getAttribute("aria-pressed") === "true" ? null : { data: `a=sub_mode&t=${t.id}&v=${sm.dataset.submode}`, btn: sm, busy: "กำลังเปลี่ยน…" };
+  const sa = e.target.closest("[data-subadd]");
+  if (!sa) return null;
+  const x = sh.querySelector("[name=subs]").value.trim();
+  if (!x) { toast("ใส่งานย่อยก่อน บรรทัดละ 1 อย่าง"); return null; }
+  const v = sh.querySelector("[data-nm][aria-pressed=true]")?.dataset.nm || "";
+  return { data: `a=sub_add&t=${t.id}${v ? `&v=${v}` : ""}&x=${encodeURIComponent(x)}`, btn: sa, busy: "กำลังเพิ่ม…" };
+}
 function editSheet(g, t) {
   const routine = t.status === "routine";
   const mOpts = [10, 15, 20, 30, 45, 60, 90, 120, 180];
@@ -863,11 +902,12 @@ function editSheet(g, t) {
       <label class="fl">ช่วงเวลา<select name="slot"><option value="auto" ${!t.slotSet ? "selected" : ""}>ให้คิมเดา${t.slot && !t.slotSet ? ` (ตอนนี้: ${SLOT[t.slot]})` : ""}</option>${["morning", "day", "evening"].map((k) => `<option value="${k}" ${t.slotSet === k ? "selected" : ""}>${SLOT[k]}</option>`).join("")}</select></label>
       <label class="fl">ถ้าไม่เลือกวัน: สัปดาห์ละกี่ครั้ง<select name="pw">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<option ${n === (t.per_week || 1) ? "selected" : ""}>${n}</option>`).join("")}</select></label>`
     : `<label class="fl">กำหนดส่ง<input type="date" name="due" value="${t.due || ""}" min="${GDATA.today}"></label>
-      <label class="fl">ทำวันไหน${t.locked ? " (ล็อกไว้)" : t.est ? ` (ตอนนี้คิมจัดไว้ ${thDate(t.est)})` : ""}<input type="date" name="on" value="${t.locked || ""}" min="${GDATA.today}"></label>
+      ${t.kind === "group" ? `<p>งานนี้แตกเป็นขั้นแล้ว คิมจัดวันให้ทีละขั้น (แก้วัน/เวลาที่งานย่อยแต่ละขั้น)</p>` : `<label class="fl">ทำวันไหน${t.locked ? " (ล็อกไว้)" : t.est ? ` (ตอนนี้คิมจัดไว้ ${thDate(t.est)})` : ""}<input type="date" name="on" value="${t.locked || ""}" min="${GDATA.today}"></label>
       <label class="fl">เวลา (ถ้ามีนัดชัดเจน · เว้นว่าง = ให้คิมจัดเวลาให้)<input type="time" name="at" value="${(t.fixed?.at || "").slice(0, 5)}"></label>
-      ${t.locked ? '<button data-auto>ปลดล็อก ให้คิมหาวันว่างเอง</button>' : ""}`}
+      ${t.locked ? '<button data-auto>ปลดล็อก ให้คิมหาวันว่างเอง</button>' : ""}`}`}
     <p class="sh">ความสำคัญ</p><div class="seg">${[[1, "❗ สำคัญ"], [2, "ปกติ"], [3, "ว่างค่อยทำ"]].map(([k, l]) => `<button data-pr="${k}" aria-pressed="${(t.pri ?? 2) === k}">${l}</button>`).join("")}</div>
     <p class="sh">ความยาก</p><div class="seg">${[["easy", "🪶 ง่าย"], ["medium", "ปานกลาง"], ["hard", "🧗 ยาก"]].map(([k, l]) => `<button data-ef="${k}" aria-pressed="${(t.effort ?? "medium") === k}">${l}</button>`).join("")}</div>
+    ${!routine && !t.parent ? subBlock(t, g.tasks.filter((k) => k.parent === t.id)) : ""}
     <label class="fl">📝 โน้ต / รายละเอียด<textarea name="note" rows="5" maxlength="4000" placeholder="ชื่องานสั้นๆ พอ รายละเอียดใส่ตรงนี้ เช่น คำถามที่จะถาม ของที่ต้องเตรียม ลิงก์">${escapeHtml(t.note || "")}</textarea></label>
     <button class="primary" data-save>บันทึก</button>
     <p class="sh">💤 ยังไม่อยากทำตอนนี้?</p><p>พักไว้ก่อน งานไม่หาย ครบกำหนดคิมเอากลับมาในแผนแล้วบอกเธอ</p>
@@ -883,8 +923,10 @@ function editSheet(g, t) {
   sh.addEventListener("click", (e) => {
     const d = e.target.closest("[data-d]");
     if (d) { d.setAttribute("aria-pressed", d.getAttribute("aria-pressed") !== "true"); return; }
-    const pe = e.target.closest("[data-pr],[data-ef]");
+    const pe = e.target.closest("[data-pr],[data-ef],[data-nm]");
     if (pe) { pe.parentElement.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", o === pe)); return; }
+    const sb = subClick(e, t, sh);
+    if (sb) return send(sb.data, sb.btn, sb.busy);
     const del = e.target.closest("[data-del]");
     if (del) {
       if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "กดอีกครั้งเพื่อยืนยันลบ"; return; }
@@ -907,10 +949,10 @@ function editSheet(g, t) {
       if (title) q.set("title", title);
       const sl = sh.querySelector("[name=slot]").value; if (sl !== (t.slotSet || "auto")) q.set("slot", sl);
     } else {
-      const due = sh.querySelector("[name=due]").value, on = sh.querySelector("[name=on]").value;
+      const due = sh.querySelector("[name=due]").value, on = sh.querySelector("[name=on]")?.value ?? "";
       if (due !== (t.due || "")) q.set("due", due || "none");
       if (on && on !== (t.locked || "")) q.set("on", on);
-      const at = sh.querySelector("[name=at]").value;
+      const at = sh.querySelector("[name=at]")?.value ?? "";
       if (at !== (t.fixed?.at || "").slice(0, 5)) { q.set("at", at || "none"); if (at && !on && !t.locked) q.set("on", t.est && t.est >= GDATA.today ? t.est : GDATA.today); }
     }
     const pr = Number(sh.querySelector("[data-pr][aria-pressed=true]")?.dataset.pr), ef = sh.querySelector("[data-ef][aria-pressed=true]")?.dataset.ef;
@@ -1159,6 +1201,7 @@ function optimistic(data) {
   const q = new URLSearchParams(data), a = q.get("a"), d = DAYS?.days?.[DAY_I ?? 0];
   if (!d) return;
   const pid = Number(q.get("p"));
+  if (a === "sub_tick") { const t = Number(q.get("t")); d.items.forEach((x) => (x.subs || []).forEach((k) => { if (k.id === t) k.done = !k.done; })); drawDays(); return; }
   if (a === "pdone") d.items.forEach((x) => { if (x.pid === pid) { x.result = "full"; x.started = null; } });
   else if (a === "pundo") d.items.forEach((x) => { if (x.pid === pid) x.result = null; });
   else if (a === "pmove") d.items = d.items.filter((x) => x.pid !== pid);
@@ -1241,6 +1284,7 @@ function drawDays() {
       running ? `<span class="run">▶ กำลังทำ ตั้งแต่ ${hhmmJs(x.started)} · ${Math.max(0, Math.round((Date.now() - Date.parse(x.started)) / 60000))} นาที</span>` : "",
       part ? `<span class="part">⏳ ทำไป ${fmtM(x.done_min) || "บางส่วน"} · ทำต่อวันถัดไป</span>` : "",
       x.carry ? `<span class="warn">↩ ${escapeHtml(x.carry)}</span>` : "",
+      x.par ? `🧩 ${escapeHtml(cutS(x.par.title, 22))} · ขั้น ${x.par.n}/${x.par.of}` : "",
       escapeHtml(x.goal || ""), fmtM(x.minutes),
       x.fixed ? `📌 นัด ${x.fixed}` : x.due ? (x.due < DAYS.today && !done ? `<span class="warn">⏰ เลยกำหนด ${thDate(x.due)}</span>` : `⏰ ส่ง ${thDate(x.due)}`) : "",
       done && x.done_min ? `✓ ${fmtM(x.done_min)}` : "",
@@ -1251,7 +1295,7 @@ function drawDays() {
     const play = today && running ? `<button class="tplay" data-act="a=pstop&p=${x.pid}" aria-label="หยุด">❚❚</button>` : "";
     const more = "";
     const ask = RECENT.has(x.pid) && done ? `<div class="tmin">ใช้เวลาจริงเท่าไหร่? ${[15, 30, 45, 60, 90, 120].map((m) => `<button data-act="a=pmin&p=${x.pid}&m=${m}" data-min="${x.pid}">${fmtM(m)}</button>`).join("")}<button data-min="${x.pid}" class="ok">ตามแผน</button></div>` : "";
-    return `<div class="trow ${done ? "done" : part ? "partial" : none ? "none" : ""}${running ? " running" : ""}" style="--tc:${rowColor(x, type)}"><span class="ttime">${x.at || ""}</span>${chk}<div class="tbody"${x.tid ? ` data-row="${x.pid}"` : ""}><div class="ttitle"><span class="${chipCls()}" ${COLOR_BY === "type" ? "" : ""}>${GLABEL[type]}</span>${escapeHtml(x.title)}${badges(x)}</div><div class="tmeta">${meta}</div>${x.note ? `<div class="tnote">📝 ${escapeHtml(x.note)}</div>` : ""}${ask}</div>${play}${more}</div>`;
+    return `<div class="trow ${done ? "done" : part ? "partial" : none ? "none" : ""}${running ? " running" : ""}" style="--tc:${rowColor(x, type)}"><span class="ttime">${x.at || ""}</span>${chk}<div class="tbody"${x.tid ? ` data-row="${x.pid}"` : ""}><div class="ttitle"><span class="${chipCls()}" ${COLOR_BY === "type" ? "" : ""}>${GLABEL[type]}</span>${escapeHtml(x.title)}${badges(x)}</div><div class="tmeta">${meta}</div>${x.subs?.length ? `<div class="tsubs">${x.subs.map((k) => `<button class="sbx${k.done ? " on" : ""}" data-act="a=sub_tick&t=${k.id}" aria-label="${k.done ? "เอาติ๊กออก" : "ติ๊ก"}">${k.done ? "✓" : ""}</button><span class="${k.done ? "sdone" : ""}">${escapeHtml(k.title)}</span>`).join("<br>")}</div>` : ""}${x.note ? `<div class="tnote">📝 ${escapeHtml(x.note)}</div>` : ""}${ask}</div>${play}${more}</div>`;
   };
   const errRow = (e) => `<div class="trow" style="--tc:${COLOR_BY === "type" ? GCOLOR.errand : NEUTRAL}"><span class="ttime"></span><button class="tchk" data-act="a=errand_done&t=${e.id}&back=plan" aria-label="ทำเสร็จ"></button><div class="tbody editable" data-edit="${e.id}"><div class="ttitle"><span class="${chipCls()}">${GLABEL.errand}</span>${escapeHtml(e.title)}${e.note ? " 📝" : ""}</div><div class="tmeta">งานทั่วไป${e.repeat ? " · 🔁" : ""}${e.due && e.due < DAYS.today ? ` · <span class="warn">ค้างตั้งแต่ ${thDate(e.due)}</span>` : ""}</div></div><button class="tmore" data-edit="${e.id}">แก้</button></div>`;
   const extRow = (e) => `<div class="trow" style="--tc:${COLOR_BY === "type" ? (e.at ? GCOLOR.appt : GCOLOR.cal) : NEUTRAL}"><span class="ttime">${e.at || ""}</span><button class="tchk" data-act="a=ext&r=done&e=${encodeURIComponent(e.id)}" aria-label="ทำแล้ว"></button><div class="tbody"><div class="ttitle"><span class="${chipCls()}">${e.at ? GLABEL.appt : GLABEL.cal}</span>${escapeHtml(e.title)}</div><div class="tmeta">${escapeHtml(e.cal || "")}${e.at ? ` · ${fmtM(e.minutes)}` : " · ทั้งวัน"}</div></div><button class="tmore" data-act="a=ext&r=skip&e=${encodeURIComponent(e.id)}">ข้าม</button></div>`;
@@ -1375,6 +1419,7 @@ function rowSheet(x, today) {
     ${(x.gid || x.tid) && !isExt ? `<div class="shq">${x.gid ? `<button data-jump>🎯 ${L(`ดูในเป้า${x.gname ? ` "${escapeHtml(cutS(x.gname, 18))}"` : ""}`, "Open in goal")}</button>` : ""}${x.tid && !x.routine && !x.result ? `<button class="danger" data-del>🗑 ${L("ลบงาน", "Delete")}</button>` : ""}</div>` : ""}
     ${today && !x.result && !x.started ? `<button class="primary" data-start="1">▶ ${L("เริ่มทำ (คิมจับเวลาให้)", "Start (Kim tracks time)")}</button>` : ""}
     ${x.tid && !isExt ? `<label class="fl">📝 ${L("โน้ต / รายละเอียด", "Notes / details")}<textarea name="tnote" rows="4" maxlength="4000" placeholder="${L("คำถามที่จะถาม ของที่ต้องเตรียม ลิงก์ ฯลฯ", "Questions, things to prepare, links…")}">${escapeHtml(x.note || "")}</textarea></label><button data-savenote="1">${L("บันทึกโน้ต", "Save note")}</button>` : ""}
+    ${x.tid && !x.routine && !x.par && !isExt && !x.result ? subBlock({ id: x.tid, kind: x.kind, subMode: x.subs?.length ? "check" : null, errand: x.type === "errand" }, (x.subs || []).map((k) => ({ ...k, status: k.done ? "done" : "todo" }))) : ""}
     ${openRow ? `<p class="sh">⏳ ทำไปบางส่วนแล้ว ยังไม่เสร็จ</p><p>${x.routine ? "นับเป็นวันที่ได้ทำ" : "นับเป็นวันที่ได้ทำ คิมย้ายส่วนที่เหลือไปวันถัดไปให้"}</p>
     <div class="seg">${[15, 30, 45, 60, 90].map((m) => `<button data-part="${m}">${fmtM(m)}</button>`).join("")}</div>
     <label class="fl">หรือใส่เอง (นาที)<input type="text" inputmode="numeric" name="pm" placeholder="40"></label><button data-part="custom">บันทึกว่าทำไปบางส่วน</button>` : ""}
@@ -1387,6 +1432,10 @@ function rowSheet(x, today) {
     <button data-x>ปิด</button>`);
   bg.querySelector(".sheet").addEventListener("click", (e) => {
     if (e.target.closest("[data-jump]")) { bg.remove(); return jumpToTask(x.gid, x.tid); }
+    const nm = e.target.closest("[data-nm]");
+    if (nm) { nm.parentElement.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", o === nm)); return; }
+    const sb = subClick(e, { id: x.tid }, bg.querySelector(".sheet"));
+    if (sb) { bg.remove(); return act(sb.data).then(() => reloadGarden().catch(() => null)); }
     const del = e.target.closest("[data-del]");
     if (del) {
       if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = L("แตะอีกครั้งเพื่อยืนยันลบ (ลบออกจากเป้าด้วย)", "Tap again to confirm"); return; }
@@ -1693,6 +1742,8 @@ function demoDays() {
       it(1, "ท่องศัพท์", { icon: "⭐", goal: "เป้าหลัก", at: "19:00", routine: true, type: "routine", result: "full" }),
       it(2, "NPP: ส่งรีพอร์ตงานกลุ่ม", { due: ahead(0), pri: 1, tid: 2, started: new Date(Date.now() - 23 * 6e4).toISOString() }),
       it(3, "Affiliate: ทำตารางข้อมูลสินค้า 10 ชิ้น", { icon: "🌿", goal: "Side income : Affiliate", due: ahead(-2), carry: "ค้างจากเมื่อวาน", pri: 1, effort: "hard", tid: 3 }),
+      it(20, "Update money tracking + จ่ายบัตร", { minutes: 45, tid: 20, goal: "ดูแลชีวิต", subs: [{ id: 201, title: "อัปเดตรายจ่ายสัปดาห์นี้", done: true }, { id: 202, title: "จ่ายบัตรเครดิต", done: false }, { id: 203, title: "โอนเงินเก็บเข้าบัญชีออม", done: false }] }),
+      it(21, "จำสคริปต์", { minutes: 45, tid: 21, due: ahead(5), par: { id: 300, title: "SM : Class 12 Final present + report", n: 2, of: 3, done: 1 } }),
       it(10, "อ่านบทความ marketing สั้นๆ", { minutes: 20, effort: "easy", tid: 10, note: "ลิงก์จากพี่ที่ทำงาน · จดไอเดียที่ใช้กับ Affiliate ได้" }),
       it(4, "นัดซ้อมพรีเซนต์กับเพื่อน", { at: "21:00", fixed: "21:00", minutes: 60, type: "appt" }),
       it(5, "เดินบนลู่วิ่ง", { icon: "💚", goal: "ดูแลชีวิต", minutes: 35, routine: true, type: "routine", at: "18:00" }),
@@ -1726,7 +1777,17 @@ function demoData() {
       { id: 3, goal_id: null, category: "อาหาร", kind: "image", title: "สูตรอกไก่อบสมุนไพร", summary: "• อกไก่ 200 g · โปรตีน ~46 g\n• อบ 200°C 20 นาที", source_url: null, created_at: today },
     ], errands: { todo: [{ id: 901, title: "ส่งงานกลุ่ม MBA", due: ahead(2) }, { id: 902, title: "จ่ายค่าบัตร", due: ahead(-1), repeat: 30 }], done: 7 },
     stats: { jarMonth: 540, jarTotal: 1380, keptMonth: 18, promisedMonth: 22, keptTotal: 40 },
+    yearGoals: [
+      { id: 1, title: "ไปแลกเปลี่ยน CBS เดนมาร์ก", why: "อยากใช้ชีวิตต่างประเทศสักครั้ง", measure: null, unit: null, target: null, current: null, due: "2027-09-01", goals: [11], milestones: [{ month: ahead(12), title: "สอบ TOEFL ITP ให้ได้ 550+", done: false }, { month: "2027-03-15", title: "ส่งใบสมัคร", done: false }] },
+      { id: 2, title: "เงินเก็บ 400,000 บาท", why: null, measure: "เงินเก็บ (อยากได้ถึง 500k)", unit: "บาท", start: 120000, current: 152000, target: 400000, due: "2027-08-31", goals: [], milestones: [{ month: "2026-12-31", title: "เงินเก็บสะสม", target: 160000, done: false }] },
+    ],
     goals: [
+      { id: 11, title: "CMMU EN", priority: "secondary", status: "active", kept: 9, stage: 2, stageName: "ต้นกล้า", tasks: [
+        { id: 300, kind: "group", subMode: "seq", title: "SM : Class 12 Final present + report", status: "todo", due: ahead(5) },
+        { id: 301, parent: 300, kind: "goal", title: "หาข้อมูล", status: "done", done_on: ahead(-1) },
+        { id: 302, parent: 300, kind: "goal", title: "จำสคริปต์", status: "todo", est: ahead(0) },
+        { id: 303, parent: 300, kind: "goal", title: "ทำสไลด์", status: "todo", est: ahead(2) },
+        { id: 304, title: "เก็บ Transcript เป็น pdf", status: "todo", due: ahead(1) }] },
       { title: "สอบ IELTS ให้ได้ 7", priority: "main", status: "active", kept: 40, stage: 3, stageName: "พุ่มไม้", deadline: ahead(138), tasks: [
         r("เรียน Angkriz", 60, [2, 6], null, 1), r("ท่องศัพท์และทบทวน", 30, [0, 1, 2, 3, 4, 5, 6], null, 5), r("ดูสื่อภาษาอังกฤษ", 30, [1, 2, 3, 5, 6], null, 3), r("ทำข้อสอบเสมือนจริง", 120, [6], null, 0)] },
       { title: "Shopee affiliate เก็บเงิน 300,000 ไป exchange", priority: "secondary", status: "active", kept: 6, stage: 1, stageName: "แตกหน่อ", deadline: ahead(307), tasks: [
