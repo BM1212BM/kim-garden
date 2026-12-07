@@ -215,6 +215,16 @@
   .shq button { flex: 1; margin: 0; }
   .sheet button.danger { color: #b3261e; border-color: #e7b7b2; }
   details.gsec > summary { list-style: none; cursor: pointer; }
+  .ycard { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--leaf); border-radius: 14px; padding: 10px 14px; margin: 0 0 8px; }
+  .ycard.yempty { border-left-color: var(--soil); color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+  .ycard .yh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .ycard .yh span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .ycard .ywhy { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .ycard .ysub { margin: 4px 0 0; font-size: 13px; }
+  .ycard .ybar { height: 8px; background: var(--line); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .ycard .ybar i { display: block; height: 100%; background: var(--leaf-2); border-radius: 4px; }
+  .ycard .ylinks { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .ycard .ylinks span { background: var(--sky); color: var(--leaf); font-size: 12px; padding: 2px 8px; border-radius: 10px; }
   details.gsec > summary::-webkit-details-marker { display: none; }
   details.gsec > summary::before { content: "▸ "; }
   details.gsec[open] > summary::before { content: "▾ "; }
@@ -226,6 +236,9 @@
   .gask .seg button { font-size: 12.5px; padding: 6px 4px; }
   .rslot { margin: 8px 0 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
   .rtdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tc); margin-right: 6px; vertical-align: 1px; }
+  .gsearch { margin: 0 0 10px; }
+  .gsearch input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font: inherit; font-size: 15px; }
+  .sub-h .late { color: #b3261e; }
   .rbox { margin: 12px 0 4px; }
   .rbox .tsec .linkbtn { margin-left: auto; font-weight: 600; }
   .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -320,6 +333,7 @@
     <section class="card" data-panel="goals" hidden>
       <div class="gview" id="gview"><button data-gv="goals" aria-pressed="true">🎯 เป้าหมาย</button><button data-gv="rt" aria-pressed="false">🔁 กิจวัตร</button></div>
       <div id="rt-board" hidden></div>
+      <div class="gsearch" id="goal-search"><input type="search" id="gq" placeholder="🔎 ค้นหางาน เช่น error log, FlowAccount" autocomplete="off"></div>
       <div class="sum" id="goal-sum"></div>
       <div id="goal-cards"></div>
       <p class="note" id="goal-note"><span class="when due">ส่ง 19 พ.ย.</span> กำหนดส่งจริง · <span class="when est">≈ พ 4 พ.ย.</span> วันที่คิมจัดให้ทำ (ตามเวลาว่าง)</p>
@@ -340,7 +354,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v36";
+const VERSION = "v38";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -531,11 +545,15 @@ function goalCard(g, today, open) {
     const n = Math.min(t.weekTarget, 7), k = Math.min(t.weekDone, n);
     return `<div class="rt${t.id ? " editable" : ""}"${t.id ? ` data-edit="${t.id}"` : ""}><span class="rt-name">${escapeHtml(t.title)}</span><span class="rt-when">${freq(t)}${mins(t.minutes)}</span><span class="rt-count ${k >= n ? "ok" : ""}"><b>${k}/${n}</b><small>7 วันล่าสุด</small></span></div>`;
   }).join("");
-  const SHOW = 5, doneList = steps.filter((t) => t.status === "done");
+  const SHOW = 3, doneList = steps.filter((t) => t.status === "done");   // เห็นแค่ 3 งานถัดไป ที่เหลือพับตามช่วงเวลา
+  const late = todo.filter((t) => t.due && t.due < today);
+  const wk7 = addD(today, 7), restT = todo.slice(SHOW);
+  const wk = restT.filter((t) => tkey(t) <= wk7), later = restT.filter((t) => tkey(t) > wk7);
   const stepHtml = todo.length || doneList.length ? `
-    <p class="sub-h">งานทีละขั้น · เหลือ ${todo.length}</p>
+    <p class="sub-h">งานทีละขั้น · เหลือ ${todo.length}${late.length ? ` · <span class="late">เลยกำหนด ${late.length}</span>` : ""}</p>
     <ul class="tasks">${todo.slice(0, SHOW).map((t) => taskLi(t, today)).join("")}</ul>
-    ${todo.length > SHOW ? `<details class="more"><summary>+ อีก ${todo.length - SHOW} งาน</summary><ul class="tasks">${todo.slice(SHOW).map((t) => taskLi(t, today)).join("")}</ul></details>` : ""}
+    ${wk.length ? `<details class="more"><summary>📅 7 วันข้างหน้า · ${wk.length} งาน</summary><ul class="tasks">${wk.map((t) => taskLi(t, today)).join("")}</ul></details>` : ""}
+    ${later.length ? `<details class="more"><summary>🗓 หลังจากนั้น · ${later.length} งาน</summary><ul class="tasks">${later.map((t) => taskLi(t, today)).join("")}</ul></details>` : ""}
     ${doneList.length ? `<details class="more"><summary>✓ เสร็จแล้ว ${doneList.length} งาน</summary><ul class="tasks">${doneList.map((t) => taskLi(t, today)).join("")}</ul></details>` : ""}` : "";
   const parked = (GDATA?.parked || []).filter((p) => p.goal_id === g.id);
   const parkHtml = parked.length ? `<details class="more" open><summary>💤 พักไว้ ${parked.length} งาน (ไม่หาย)</summary><ul class="tasks">${parked.map((p) => `<li class="parked"><span class="t">${escapeHtml(p.title)}<span class="when">${p.until ? `กลับมา ${thDate(p.until)}` : "ไม่มีกำหนด"}</span></span><button class="unpark" data-unpark="${p.id}">กลับมาทำ</button></li>`).join("")}</ul></details>` : "";
@@ -605,6 +623,36 @@ document.addEventListener("click", async (e) => {
   const wk = e.target.closest("[data-gwake]");
   if (wk) { wk.disabled = true; try { const j = await goalAct(`a=goal_wake&g=${wk.dataset.gwake}`); if (j) { toast(j.note); await reloadGarden(); } } catch (_) { wk.disabled = false; } return; }
 });
+
+// ค้นหางานในหน้าเป้าหมาย: พิมพ์แล้วเหลือแค่การ์ด/งานที่ตรง เปิดการ์ดให้เอง · ลบคำค้น = กลับเหมือนเดิม
+function goalSearch(qs) {
+  const q = qs.trim().toLowerCase();
+  const root = document.getElementById("goal-cards");
+  if (!q) { if (GDATA) drawGoals(GDATA); return; }
+  let hits = 0;
+  root.querySelectorAll("details.gsec").forEach((d) => (d.open = true));
+  root.querySelectorAll("details.gc").forEach((card) => {
+    const title = card.querySelector("summary")?.textContent.toLowerCase() || "";
+    let n = 0;
+    card.querySelectorAll("ul.tasks > li").forEach((li) => { const ok = li.textContent.toLowerCase().includes(q); li.hidden = !ok; if (ok) n++; });
+    card.querySelectorAll("details.more").forEach((m) => { const any = [...m.querySelectorAll("li")].some((li) => !li.hidden); m.hidden = !any && !title.includes(q); m.open = any; });
+    const show = n > 0 || title.includes(q);
+    card.hidden = !show; if (show) { card.open = true; hits += Math.max(n, 1); }
+  });
+  root.querySelectorAll(".grp-h:not(summary)").forEach((h) => (h.hidden = true));
+  // งานทั่วไป / งานที่พักไว้ (นอกการ์ดเป้า): เหลือแค่ที่ตรง
+  [...root.children].filter((el) => !el.matches("details.gc, details.gsec, .grp-h, #gq-empty, .gsort, .ycard")).forEach((el) => {
+    const lis = [...el.querySelectorAll("li")];
+    lis.forEach((li) => { const ok = li.textContent.toLowerCase().includes(q); li.hidden = !ok; if (ok) hits++; });
+    el.hidden = !lis.some((li) => !li.hidden);
+  });
+  root.querySelectorAll("details.gsec").forEach((d) => { d.hidden = ![...d.querySelectorAll("details.gc")].some((c) => !c.hidden); });
+  root.querySelectorAll(".gsort").forEach((x) => (x.hidden = true));
+  let em = document.getElementById("gq-empty");
+  if (!em) { em = document.createElement("p"); em.id = "gq-empty"; em.className = "hint"; root.prepend(em); }
+  em.textContent = hits ? "" : `ไม่เจองานที่มีคำว่า "${qs.trim()}"`; em.hidden = !!hits;
+}
+document.addEventListener("input", (e) => { if (e.target.id === "gq") goalSearch(e.target.value); });
 function drawGoals(data) {
   const active = data.goals.filter((g) => g.status === "active");
   const others = data.goals.filter((g) => g.status !== "active");
@@ -628,6 +676,23 @@ function drawGoals(data) {
   const card = (g) => { const o = prev.length ? openIds.has(String(g.id)) : first; first = false; return goalCard(g, data.today, o); };
   const goalsHtml = ["focus", "maintain", "life"].filter((k) => secs[k].length).map((k) => `<p class="grp-h">${SEC[k]}${secs[k].length > 1 ? ` · ${secs[k].length}` : ""}</p>${secs[k].map(card).join("")}`).join("")
     + (secs.later.length ? `<details class="gsec" data-sec="later"${secOpen.has("later") ? " open" : ""}><summary class="grp-h">${SEC.later} · ${secs.later.length} <small>(ยังไม่ถึงช่วงเริ่ม · แตะเพื่อดู)</small></summary>${secs.later.map((g) => goalCard(g, data.today, openIds.has(String(g.id)))).join("")}</details>` : "");
+  // 🧭 เป้าปี: ปลายทางที่เป้าทั้งหมดพาไป (ตั้ง/ปรับผ่านแชท "เป้าปี")
+  const yg = data.yearGoals || [];
+  const nf = (n, u) => n == null ? "?" : `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })}${u ? ` ${u}` : ""}`;
+  const gname = (id) => (data.goals || []).find((g) => g.id === id)?.title;
+  const yearHtml = yg.length ? `<p class="grp-h">🧭 เป้าปี</p>${yg.map((y) => {
+    const pct = y.target != null && y.current != null ? Math.max(0, Math.min(100, Math.round(((y.current - (y.start ?? 0)) / ((y.target - (y.start ?? 0)) || 1)) * 100))) : null;
+    const nx = (y.milestones || []).find((m) => !m.done);
+    const late = (y.milestones || []).filter((m) => !m.done && m.month < data.today).length;
+    const links = (y.goals || []).map(gname).filter(Boolean);
+    return `<div class="ycard"><div class="yh"><b>${escapeHtml(y.title)}</b>${y.due ? `<span>ภายใน ${thDate(y.due)}</span>` : ""}</div>
+      ${y.why ? `<p class="ywhy">${escapeHtml(y.why)}</p>` : ""}
+      ${pct != null ? `<div class="ybar"><i style="width:${pct}%"></i></div><p class="ysub">${nf(y.current, y.unit)} / ${nf(y.target, y.unit)} · ${pct}%</p>` : y.target != null ? `<p class="ysub">เป้า ${nf(y.target, y.unit)} · ยังไม่ได้บอกตัวเลขตอนนี้ (พิมพ์ในแชท เช่น "${escapeHtml((y.measure || y.title).split(/[\s·(]/)[0])} ตอนนี้ …")</p>` : y.measure ? `<p class="ysub">${escapeHtml(y.measure)}</p>` : ""}
+      ${nx ? `<p class="ysub">📍 ถัดไป: ${escapeHtml(nx.title)} · ${thDate(nx.month)}${nx.target != null ? ` (${nf(nx.target, y.unit)})` : ""}</p>` : ""}
+      ${late ? `<p class="ysub" style="color:#c0563f">⏰ หมุดเลยกำหนด ${late}</p>` : ""}
+      ${links.length ? `<p class="ylinks">${links.map((t) => `<span>${escapeHtml(t)}</span>`).join("")}</p>` : `<p class="ysub">ยังไม่ได้ผูกกับเป้าไหน</p>`}
+    </div>`; }).join("")}<p class="hint" style="margin:2px 0 10px">ปรับเป้าปี พิมพ์ "เป้าปี" ในแชทคิม · คิมเช็กให้ทุกสัปดาห์ว่าทันไหม</p>`
+    : `<div class="ycard yempty">🧭 ยังไม่มีเป้าปี พิมพ์ <b>เป้าปี</b> ในแชทคิม แล้วเล่าว่าปีหน้าอยากไปถึงอะไร คิมจะไล่ย้อนเป็นหมุดรายเดือนให้</div>`;
   const sortBtn = active.length > 1 ? `<div class="gsort"><button data-gsort>🤖 ให้คิมช่วยจัดกลุ่มเป้า</button></div>` : "";
   const err = data.errands ?? { todo: [], done: 0 };
   const errHtml = true ? `<p class="grp-h">📌 งานทั่วไป · ค้าง ${err.todo.length}${err.done ? ` · เคลียร์แล้ว ${err.done}` : ""}<button class="gadd2" data-adderr="1">+ เพิ่ม</button></p>
@@ -637,8 +702,9 @@ function drawGoals(data) {
   const otherHtml = others.length ? `<details class="gsec" data-sec="other"${secOpen.has("other") ? " open" : ""}><summary class="grp-h">💤 พักไว้ / สำเร็จแล้ว · ${others.length} <small>(แตะเพื่อดู)</small></summary>${others.map((g) => goalCard(g, data.today, openIds.has(String(g.id)))).join("")}</details>` : "";
   drawRoutines(data);
   setGV(GV);
+  setTimeout(() => { const q = document.getElementById("gq")?.value; if (q) goalSearch(q); }, 0);
   document.getElementById("goal-cards").innerHTML =
-    sortBtn + (active.length ? goalsHtml : '<p class="hint">ยังไม่มีเป้าที่กำลังทำ พิมพ์ "แผนชีวิต" ในแชทคิมได้เลย</p>') + errHtml + parkErr + otherHtml;
+    yearHtml + sortBtn + (active.length ? goalsHtml : '<p class="hint">ยังไม่มีเป้าที่กำลังทำ พิมพ์ "แผนชีวิต" ในแชทคิมได้เลย</p>') + errHtml + parkErr + otherHtml;
   document.querySelectorAll("#goal-cards details.gc details.more").forEach((d) => { if (moreOpen.has(`${d.closest(".gc").dataset.gid}|${d.querySelector("summary").textContent.slice(0, 2)}`)) d.open = true; });
 }
 
@@ -649,7 +715,7 @@ function setGV(v) {
   GV = v; try { localStorage.setItem("kim_gv", v); } catch (_) {}
   document.querySelectorAll("#gview button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.gv === v)));
   document.getElementById("rt-board").hidden = v !== "rt";
-  ["goal-sum", "goal-cards", "goal-note"].forEach((id) => { const el = document.getElementById(id); if (el) el.hidden = v === "rt"; });
+  ["goal-sum", "goal-cards", "goal-note", "goal-search"].forEach((id) => { const el = document.getElementById(id); if (el) el.hidden = v === "rt"; });
 }
 const WKH = () => LANG === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
 const CELL = { done: "✓", miss: "", plan: "", today: "", off: "" };
