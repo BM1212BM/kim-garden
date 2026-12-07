@@ -215,6 +215,16 @@
   .shq button { flex: 1; margin: 0; }
   .sheet button.danger { color: #b3261e; border-color: #e7b7b2; }
   details.gsec > summary { list-style: none; cursor: pointer; }
+  details.gc.selecting li[data-edit] { cursor: pointer; }
+  details.gc.selecting li[data-edit] .ed { visibility: hidden; }
+  details.gc.selecting ul.tasks > li[data-edit] > .mk { border-style: dashed; }
+  details.gc.selecting li.picked { background: var(--sky); border-radius: 8px; }
+  details.gc.selecting li.picked > .mk { background: var(--leaf); border-color: var(--leaf); border-style: solid; }
+  #selbar { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 9; display: flex; gap: 8px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.15); font-size: 14px; }
+  #selbar span { flex: 1; }
+  #selbar button { border-radius: 10px; padding: 8px 10px; border: 1px solid var(--line); background: var(--card); font: inherit; }
+  #selbar [data-selmove] { background: var(--leaf); color: #fff; border-color: var(--leaf); }
+  #selbar [data-selmove]:disabled { opacity: .5; }
   ol.subl { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
   ol.subl li { padding: 2px 0; }
   ol.subl li.done { text-decoration: line-through; opacity: .6; }
@@ -366,7 +376,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v39";
+const VERSION = "v40";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -525,10 +535,16 @@ const roleKey = (g) => g.status === "done" ? "done" : g.status === "paused" ? "p
 const roleName = (g) => g.status === "done" ? "สำเร็จแล้ว" : g.status === "paused" ? "เก็บไว้ก่อน" : ROLE[g.priority] ?? "เป้ารอง";
 const whenTag = (t, today) => t.status === "done" ? (t.done_on ? ` <span class="when est">✓ ${t.done_on === today ? "วันนี้" : `${DAY[new Date(t.done_on + "T00:00:00Z").getUTCDay()]} ${thDate(t.done_on)}`}</span>` : "")
   : t.fixed ? ` <span class="when due">📌 ${t.fixed.day === today ? "วันนี้" : `${DAY[new Date(t.fixed.day + "T00:00:00Z").getUTCDay()]} ${thDate(t.fixed.day)}`} ${t.fixed.at}${t.minutes > 5 ? `–${(() => { const m = Number(t.fixed.at.slice(0, 2)) * 60 + Number(t.fixed.at.slice(3)) + t.minutes; return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; })()}` : ""}</span>`
-  : (t.est ? ` <span class="when est">≈ ${t.est === today ? "วันนี้" : `${DAY[new Date(t.est + "T00:00:00Z").getUTCDay()]} ${thDate(t.est)}`}</span>` : "")
+  : (t.est && t.est !== t.due ? ` <span class="when est">≈ ${t.est === today ? "วันนี้" : `${DAY[new Date(t.est + "T00:00:00Z").getUTCDay()]} ${thDate(t.est)}`}</span>` : "")
   + (t.due ? ` <span class="when ${t.due < today ? "late" : "due"}">${t.due < today ? "เลยกำหนด" : "ส่ง"} ${thDate(t.due)}</span>` : "");
 const subTag = (t) => t.subs?.length ? ` <span class="when">${t.subMode === "seq" ? "🧩" : "☑️"} ${t.subs.filter((k) => k.status === "done").length}/${t.subs.length}</span>` : "";
-const subList = (t, today) => t.subs?.length ? `<ol class="subl">${t.subs.map((k) => `<li class="${k.status === "done" ? "done" : ""}${k.status === "todo" ? " editable" : ""}"${k.status === "todo" ? ` data-edit="${k.id}"` : ""}>${escapeHtml(k.title)}${t.subMode === "seq" && k.status === "todo" ? whenTag(k, today) : ""}</li>`).join("")}</ol>` : "";
+// ชื่องานลูกที่ซ้ำคำนำหน้างานแม่ (เช่น "TOEFL 7 ธ.ค.: Structure") → เหลือ "Structure"
+const subName = (p, k) => { const m = p.title.match(/^(.{2,40}?)\s*[:：]\s*/); return m && k.title.startsWith(m[1]) ? k.title.slice(m[1].length).replace(/^\s*[:：]?\s*/, "") || k.title : k.title; };
+const subList = (t, today) => {
+  if (!t.subs?.length) return "";
+  const open = t.subs.filter((k) => k.status === "todo"), oneDay = new Set(open.map((k) => k.est || k.locked || "")).size <= 1;   // ทุกข้ออยู่วันเดียวกัน → ไม่ต้องติดป้ายวันซ้ำทุกข้อ
+  return `${t.subMode === "seq" && oneDay && open[0] ? whenTag({ ...open[0], due: null }, today) : ""}<ol class="subl">${t.subs.map((k) => `<li class="${k.status === "done" ? "done" : ""}${k.status === "todo" ? " editable" : ""}"${k.status === "todo" ? ` data-edit="${k.id}"` : ""}>${escapeHtml(subName(t, k))}${t.subMode === "seq" && k.status === "todo" && !oneDay ? whenTag({ ...k, due: k.due === t.due ? null : k.due }, today) : ""}</li>`).join("")}</ol>`;
+};
 const taskLi = (t, today) => `<li class="${t.status === "done" ? "done" : ""}${t.id && t.status === "todo" ? " editable" : ""}"${t.id && t.status === "todo" ? ` data-edit="${t.id}"` : ""}><span class="mk"></span><span class="t">${escapeHtml(t.title.replace(/^🧳 /, "🧳 "))}${t.status === "todo" ? badges(t) : ""}${t.note ? " 📝" : ""}${t.kind === "group" ? "" : whenTag(t, today)}${subTag(t)}${subList(t, today)}</span>${t.id && t.status === "todo" ? '<span class="ed">แก้</span>' : ""}</li>`;
 
 function goalCard(g, today, open) {
@@ -575,7 +591,7 @@ function goalCard(g, today, open) {
   const parked = (GDATA?.parked || []).filter((p) => p.goal_id === g.id);
   const parkHtml = parked.length ? `<details class="more" open><summary>💤 พักไว้ ${parked.length} งาน (ไม่หาย)</summary><ul class="tasks">${parked.map((p) => `<li class="parked"><span class="t">${escapeHtml(p.title)}<span class="when">${p.until ? `กลับมา ${thDate(p.until)}` : "ไม่มีกำหนด"}</span></span><button class="unpark" data-unpark="${p.id}">กลับมาทำ</button></li>`).join("")}</ul></details>` : "";
   const hint = g.status === "paused" && todo.length ? '<p class="hint">เป้านี้เก็บไว้ก่อน คิมยังไม่จัดลงวัน (ยกเว้นงานที่มีกำหนดส่ง) · อยากเริ่ม พิมพ์ในแชทคิม เช่น "ย้ายเรื่องนี้เป็นโปรเจกต์"</p>' : "";
-  const acts = (g.status === "active" || g.status === "paused" ? parkHtml : "") + (g.status === "active" || g.status === "paused" ? `<div class="gc-acts"><button data-addtask="${g.id}">+ เพิ่มงาน</button><button data-review="${g.id}">🔍 ให้คิมช่วยดู</button>${g.status === "active" ? `<button data-secsheet="${g.id}">↕ ย้ายกลุ่ม</button>` : `<button data-gwake="${g.id}">▶ เอาเป้ากลับมา</button>`}</div>` : "");
+  const acts = (g.status === "active" || g.status === "paused" ? parkHtml : "") + (g.status === "active" || g.status === "paused" ? `<div class="gc-acts"><button data-addtask="${g.id}">+ เพิ่มงาน</button><button data-review="${g.id}">🔍 ให้คิมช่วยดู</button>${todo.length > 1 ? `<button data-selmode="${g.id}">☑️ เลือกหลายงาน</button>` : ""}${g.status === "active" ? `<button data-secsheet="${g.id}">↕ ย้ายกลุ่ม</button>` : `<button data-gwake="${g.id}">▶ เอาเป้ากลับมา</button>`}</div>` : "");
   const st = goalStart(g);
   const askHtml = g.sectionAsk && g.status === "active" ? `<div class="gask"><p>❓ ${escapeHtml(g.sectionAsk)}</p><div class="seg">${["focus", "maintain", "life", "later"].map((k) => `<button data-gsec="${g.id}|${k}">${SEC[k].split(" ")[0]} ${SEC[k].split(" ")[1]}</button>`).join("")}</div></div>` : "";
   const autoHint = g.autoPaused && g.status === "paused" ? '<p class="hint">คิมพักเป้านี้ให้ เพราะงานในเป้าพักไว้ครบทุกอัน · กด "กลับมาทำ" ที่งานไหนก็ได้ เป้าจะกลับมาเอง</p>' : "";
@@ -690,26 +706,9 @@ function drawGoals(data) {
   const secs = { focus: [], maintain: [], life: [], later: [] };
   active.forEach((g) => secs[sectionOf(g, data)].push(g));
   let first = true;
-  const card = (g) => { const o = prev.length ? openIds.has(String(g.id)) : first; first = false; return goalCard(g, data.today, o); };
+  const card = (g) => { const o = prev.length ? openIds.has(String(g.id)) : false; first = false; return goalCard(g, data.today, o); };
   const goalsHtml = ["focus", "maintain", "life"].filter((k) => secs[k].length).map((k) => `<p class="grp-h">${SEC[k]}${secs[k].length > 1 ? ` · ${secs[k].length}` : ""}</p>${secs[k].map(card).join("")}`).join("")
     + (secs.later.length ? `<details class="gsec" data-sec="later"${secOpen.has("later") ? " open" : ""}><summary class="grp-h">${SEC.later} · ${secs.later.length} <small>(ยังไม่ถึงช่วงเริ่ม · แตะเพื่อดู)</small></summary>${secs.later.map((g) => goalCard(g, data.today, openIds.has(String(g.id)))).join("")}</details>` : "");
-  // 🧭 เป้าปี: ปลายทางที่เป้าทั้งหมดพาไป (ตั้ง/ปรับผ่านแชท "เป้าปี")
-  const yg = data.yearGoals || [];
-  const nf = (n, u) => n == null ? "?" : `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })}${u ? ` ${u}` : ""}`;
-  const gname = (id) => (data.goals || []).find((g) => g.id === id)?.title;
-  const yearHtml = yg.length ? `<p class="grp-h">🧭 เป้าปี</p>${yg.map((y) => {
-    const pct = y.target != null && y.current != null ? Math.max(0, Math.min(100, Math.round(((y.current - (y.start ?? 0)) / ((y.target - (y.start ?? 0)) || 1)) * 100))) : null;
-    const nx = (y.milestones || []).find((m) => !m.done);
-    const late = (y.milestones || []).filter((m) => !m.done && m.month < data.today).length;
-    const links = (y.goals || []).map(gname).filter(Boolean);
-    return `<div class="ycard"><div class="yh"><b>${escapeHtml(y.title)}</b>${y.due ? `<span>ภายใน ${thDate(y.due)}</span>` : ""}</div>
-      ${y.why ? `<p class="ywhy">${escapeHtml(y.why)}</p>` : ""}
-      ${pct != null ? `<div class="ybar"><i style="width:${pct}%"></i></div><p class="ysub">${nf(y.current, y.unit)} / ${nf(y.target, y.unit)} · ${pct}%</p>` : y.target != null ? `<p class="ysub">เป้า ${nf(y.target, y.unit)} · ยังไม่ได้บอกตัวเลขตอนนี้ (พิมพ์ในแชท เช่น "${escapeHtml((y.measure || y.title).split(/[\s·(]/)[0])} ตอนนี้ …")</p>` : y.measure ? `<p class="ysub">${escapeHtml(y.measure)}</p>` : ""}
-      ${nx ? `<p class="ysub">📍 ถัดไป: ${escapeHtml(nx.title)} · ${thDate(nx.month)}${nx.target != null ? ` (${nf(nx.target, y.unit)})` : ""}</p>` : ""}
-      ${late ? `<p class="ysub" style="color:#c0563f">⏰ หมุดเลยกำหนด ${late}</p>` : ""}
-      ${links.length ? `<p class="ylinks">${links.map((t) => `<span>${escapeHtml(t)}</span>`).join("")}</p>` : `<p class="ysub">ยังไม่ได้ผูกกับเป้าไหน</p>`}
-    </div>`; }).join("")}<p class="hint" style="margin:2px 0 10px">ปรับเป้าปี พิมพ์ "เป้าปี" ในแชทคิม · คิมเช็กให้ทุกสัปดาห์ว่าทันไหม</p>`
-    : `<div class="ycard yempty">🧭 ยังไม่มีเป้าปี พิมพ์ <b>เป้าปี</b> ในแชทคิม แล้วเล่าว่าปีหน้าอยากไปถึงอะไร คิมจะไล่ย้อนเป็นหมุดรายเดือนให้</div>`;
   const sortBtn = active.length > 1 ? `<div class="gsort"><button data-gsort>🤖 ให้คิมช่วยจัดกลุ่มเป้า</button></div>` : "";
   const err = data.errands ?? { todo: [], done: 0 };
   const errHtml = true ? `<p class="grp-h">📌 งานทั่วไป · ค้าง ${err.todo.length}${err.done ? ` · เคลียร์แล้ว ${err.done}` : ""}<button class="gadd2" data-adderr="1">+ เพิ่ม</button></p>
@@ -721,7 +720,7 @@ function drawGoals(data) {
   setGV(GV);
   setTimeout(() => { const q = document.getElementById("gq")?.value; if (q) goalSearch(q); }, 0);
   document.getElementById("goal-cards").innerHTML =
-    yearHtml + sortBtn + (active.length ? goalsHtml : '<p class="hint">ยังไม่มีเป้าที่กำลังทำ พิมพ์ "แผนชีวิต" ในแชทคิมได้เลย</p>') + errHtml + parkErr + otherHtml;
+    sortBtn + (active.length ? goalsHtml : '<p class="hint">ยังไม่มีเป้าที่กำลังทำ พิมพ์ "แผนชีวิต" ในแชทคิมได้เลย</p>') + errHtml + parkErr + otherHtml;
   document.querySelectorAll("#goal-cards details.gc details.more").forEach((d) => { if (moreOpen.has(`${d.closest(".gc").dataset.gid}|${d.querySelector("summary").textContent.slice(0, 2)}`)) d.open = true; });
 }
 
@@ -967,6 +966,69 @@ document.addEventListener("click", async (e) => {
   const up = e.target.closest("[data-unpark]");
   if (up) { up.disabled = true; up.textContent = "กำลังเอากลับ…"; try { const j = await goalAct(`a=unpark&t=${up.dataset.unpark}`); if (j) { toast(j.note); reloadGarden(); } } catch (_) { up.disabled = false; toast("ทำไม่สำเร็จ ลองอีกครั้งนะ"); } }
 });
+// ☑️ เลือกหลายงาน → ย้ายเป็นงานย่อยของงานที่เลือก
+const SEL = new Set();
+function selBar() {
+  let bar = document.getElementById("selbar");
+  const on = document.querySelector("details.gc.selecting");
+  if (!on) { bar?.remove(); SEL.clear(); return; }
+  if (!bar) { bar = document.createElement("div"); bar.id = "selbar"; document.body.appendChild(bar); }
+  bar.innerHTML = `<span>เลือก ${SEL.size} งาน</span><button data-selmove ${SEL.size ? "" : "disabled"}>🧩 ย้ายเป็นงานย่อย…</button><button data-selcancel>ยกเลิก</button>`;
+}
+document.addEventListener("click", (e) => {
+  const sm = e.target.closest("[data-selmode]");
+  if (sm || e.target.closest("[data-selcancel],[data-selmove]")) e.stopPropagation();
+  if (sm) {
+    document.querySelectorAll("details.gc.selecting").forEach((d) => d.classList.remove("selecting"));
+    SEL.clear(); document.querySelectorAll("li.picked").forEach((l) => l.classList.remove("picked"));
+    const card = sm.closest("details.gc"); card.classList.add("selecting");
+    card.querySelectorAll("details.more").forEach((d) => { if (!d.querySelector("li.done")) d.open = true; });
+    toast("แตะงานที่จะรวมเป็นงานย่อย แล้วกด 🧩 ด้านล่าง"); return selBar();
+  }
+  if (e.target.closest("[data-selcancel]")) { document.querySelectorAll("details.gc.selecting").forEach((d) => d.classList.remove("selecting")); document.querySelectorAll("li.picked").forEach((l) => l.classList.remove("picked")); return selBar(); }
+  if (e.target.closest("[data-selmove]")) return subMoveSheet([...SEL]);
+  const li = e.target.closest("details.gc.selecting li[data-edit]");
+  if (li) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const id = li.dataset.edit;
+    SEL.has(id) ? SEL.delete(id) : SEL.add(id); li.classList.toggle("picked", SEL.has(id));
+    return selBar();
+  }
+}, true);
+function subMoveSheet(ids) {
+  const goals = (GDATA?.goals || []).filter((g) => g.id && (g.status === "active" || g.status === "paused"));
+  const first = findTask(ids[0])?.g;
+  const opts = (gid) => {
+    const g = goals.find((x) => String(x.id) === String(gid));
+    return (g?.tasks || []).filter((t) => t.id && t.status === "todo" && !t.parent && t.status !== "routine" && t.kind !== "sub" && !ids.includes(String(t.id)))
+      .map((t) => `<option value="${t.id}">${escapeHtml(t.title.slice(0, 60))}${t.subMode ? ` (${t.subMode === "seq" ? "🧩" : "☑️"})` : ""}</option>`).join("");
+  };
+  const bg = openSheet(`<h4>🧩 ย้าย ${ids.length} งานเป็นงานย่อย</h4>
+    <label class="fl">เป้า<select name="g">${goals.map((g) => `<option value="${g.id}" ${g.id === first?.id ? "selected" : ""}>${escapeHtml(g.title)}</option>`).join("")}</select></label>
+    <label class="fl">ไปอยู่ใต้งาน<select name="p"><option value="0">＋ สร้างงานแม่ใหม่</option>${opts(first?.id ?? goals[0]?.id)}</select></label>
+    <label class="fl" data-newp>ชื่องานแม่ใหม่<input name="x" maxlength="120" placeholder="เช่น TOEFL สัปดาห์นี้"></label>
+    <div class="seg"><button data-nm="seq" aria-pressed="true">🧩 แยกวันตามลำดับ</button><button data-nm="check" aria-pressed="false">☑️ ทำรวดเดียว</button></div>
+    <p>แยกวัน = แต่ละงานยังอยู่วันเดิมของมัน แค่รวมอยู่ใต้งานแม่ · ทำรวดเดียว = รวมเป็นเช็กลิสต์ ทำในวันเดียว · ถ้างานแม่มีแบบอยู่แล้ว ใช้แบบเดิม</p>
+    <button class="primary" data-go>ย้าย</button>`);
+  const sh = bg.querySelector(".sheet");
+  const gsel = sh.querySelector("[name=g]"), psel = sh.querySelector("[name=p]"), nw = sh.querySelector("[data-newp]");
+  gsel.addEventListener("change", () => { psel.innerHTML = `<option value="0">＋ สร้างงานแม่ใหม่</option>${opts(gsel.value)}`; nw.hidden = false; });
+  psel.addEventListener("change", () => { nw.hidden = psel.value !== "0"; });
+  sh.addEventListener("click", async (e) => {
+    const nm = e.target.closest("[data-nm]");
+    if (nm) { nm.parentElement.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", o === nm)); return; }
+    const go = e.target.closest("[data-go]"); if (!go) return;
+    const x = sh.querySelector("[name=x]").value.trim();
+    if (psel.value === "0" && !x) return toast("ตั้งชื่องานแม่ก่อน");
+    const v = sh.querySelector("[data-nm][aria-pressed=true]").dataset.nm;
+    go.disabled = true; go.textContent = "กำลังย้าย…";
+    try {
+      const j = await goalAct(`a=sub_move&t=${psel.value}&g=${gsel.value}&v=${v}&ids=${ids.join(",")}${psel.value === "0" ? `&x=${encodeURIComponent(x)}` : ""}`);
+      if (!j) return; bg.remove(); toast(j.note);
+      document.querySelectorAll("details.gc.selecting").forEach((d) => d.classList.remove("selecting")); selBar(); await reloadGarden();
+    } catch (_) { go.disabled = false; go.textContent = "ย้าย"; toast("ทำไม่สำเร็จ ลองอีกครั้งนะ"); }
+  });
+}
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-edit]"); if (!el) return;
   const f = findTask(el.dataset.edit); if (!f) return;
@@ -1618,6 +1680,26 @@ async function loadOverview(y) {
   } catch (e) { box.innerHTML = `<p class="hint">โหลดภาพรวมไม่สำเร็จ (${escapeHtml(String(e.message || e))}) · ตรวจว่า deploy garden-data และ line-webhook ตัวล่าสุดแล้ว</p>`; }
 }
 const hrs = (m) => (m / 60).toFixed(m >= 600 ? 0 : 1);
+// 🧭 เป้าปี (อยู่บนสุดของแท็บภาพรวม)
+function yearBlock(data) {
+  if (!data) return "";
+  const yg = data.yearGoals || [];
+  const nf = (n, u) => n == null ? "?" : `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })}${u ? ` ${u}` : ""}`;
+  const gname = (id) => (data.goals || []).find((g) => g.id === id)?.title;
+  return yg.length ? `<p class="grp-h">🧭 เป้าปี</p>${yg.map((y) => {
+    const pct = y.target != null && y.current != null ? Math.max(0, Math.min(100, Math.round(((y.current - (y.start ?? 0)) / ((y.target - (y.start ?? 0)) || 1)) * 100))) : null;
+    const nx = (y.milestones || []).find((m) => !m.done);
+    const late = (y.milestones || []).filter((m) => !m.done && m.month < data.today).length;
+    const links = (y.goals || []).map(gname).filter(Boolean);
+    return `<div class="ycard"><div class="yh"><b>${escapeHtml(y.title)}</b>${y.due ? `<span>ภายใน ${thDate(y.due)}</span>` : ""}</div>
+      ${y.why ? `<p class="ywhy">${escapeHtml(y.why)}</p>` : ""}
+      ${pct != null ? `<div class="ybar"><i style="width:${pct}%"></i></div><p class="ysub">${nf(y.current, y.unit)} / ${nf(y.target, y.unit)} · ${pct}%</p>` : y.target != null ? `<p class="ysub">เป้า ${nf(y.target, y.unit)} · ยังไม่ได้บอกตัวเลขตอนนี้ (พิมพ์ในแชท เช่น "${escapeHtml((y.measure || y.title).split(/[\s·(]/)[0])} ตอนนี้ …")</p>` : y.measure ? `<p class="ysub">${escapeHtml(y.measure)}</p>` : ""}
+      ${nx ? `<p class="ysub">📍 ถัดไป: ${escapeHtml(nx.title)} · ${thDate(nx.month)}${nx.target != null ? ` (${nf(nx.target, y.unit)})` : ""}</p>` : ""}
+      ${late ? `<p class="ysub" style="color:#c0563f">⏰ หมุดเลยกำหนด ${late}</p>` : ""}
+      ${links.length ? `<p class="ylinks">${links.map((t) => `<span>${escapeHtml(t)}</span>`).join("")}</p>` : `<p class="ysub">ยังไม่ได้ผูกกับเป้าไหน</p>`}
+    </div>`; }).join("")}<p class="hint" style="margin:2px 0 10px">ปรับเป้าปี พิมพ์ "เป้าปี" ในแชทคิม · คิมเช็กให้ทุกสัปดาห์ว่าทันไหม</p>`
+    : `<div class="ycard yempty">🧭 ยังไม่มีเป้าปี พิมพ์ <b>เป้าปี</b> ในแชทคิม แล้วเล่าว่าปีหน้าอยากไปถึงอะไร คิมจะไล่ย้อนเป็นหมุดรายเดือนให้</div>`;
+}
 function drawOverview() {
   const o = OV, box = document.getElementById("ov");
   const s = o.stats;
@@ -1646,7 +1728,7 @@ function drawOverview() {
   const vs = (now, before, fmt = (x) => x) => o.prev ? `<em class="vs">${L("ปีก่อนช่วงเดียวกัน", "Same period last year")} ${fmt(before)}${now > before ? " ↑" : ""}</em>` : "";
   const curM = o.year === Number(o.today.slice(0, 4)) ? Number(o.today.slice(5, 7)) : 0;
   const mNow = curM ? o.months[curM - 1] : null, mPrev = curM > 1 ? o.months[curM - 2] : null;
-  box.innerHTML = `
+  box.innerHTML = `${yearBlock(GDATA)}
     <div class="ov-top"><b>${L("ภาพรวมปี", "Year")} ${LANG === "en" ? o.year : o.year + 543}</b>
       <select id="ov-year" aria-label="${L("เลือกปี", "Year")}">${o.years.slice().reverse().map((y) => `<option value="${y}" ${y === o.year ? "selected" : ""}>${LANG === "en" ? y : y + 543}</option>`).join("")}</select></div>
     <div class="kpis">
