@@ -225,6 +225,7 @@
   #selbar button { border-radius: 10px; padding: 8px 10px; border: 1px solid var(--line); background: var(--card); font: inherit; }
   #selbar [data-selmove] { background: var(--leaf); color: #fff; border-color: var(--leaf); }
   #selbar [data-selmove]:disabled { opacity: .5; }
+  .warnbox { background: #fdecea; color: #a1412f; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
   ol.subl { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
   ol.subl li { padding: 2px 0; }
   ol.subl li.done { text-decoration: line-through; opacity: .6; }
@@ -376,7 +377,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v40";
+const VERSION = "v41";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -1486,6 +1487,7 @@ function rowSheet(x, today) {
     <div class="seg">${[15, 30, 45, 60, 90].map((m) => `<button data-part="${m}">${fmtM(m)}</button>`).join("")}</div>
     <label class="fl">หรือใส่เอง (นาที)<input type="text" inputmode="numeric" name="pm" placeholder="40"></label><button data-part="custom">บันทึกว่าทำไปบางส่วน</button>` : ""}
     ${canMove ? `<p class="sh">⏭ เลื่อน${x.due ? ` · กำหนดส่ง ${thDate(x.due)}` : ""}</p>
+      ${!x.routine && x.tid && ((x.due && x.due <= tmr) || /ค้างมา/.test(x.carry || "")) ? `<p class="warnbox">⚠️ ${x.due && x.due <= DAYS.today ? "ส่งวันนี้แล้ว เลื่อนไม่ได้แล้วนะ" : x.due && x.due <= tmr ? "ส่งพรุ่งนี้ ถ้าเลื่อนอีกจะไม่ทันนะ" : `${escapeHtml(x.carry)} แล้ว ติดอะไรอยู่?`} ลองเริ่มแค่ 15 นาทีก่อนเลื่อนดีไหม</p><button class="primary" data-dwnow>⏱ เริ่ม 15 นาทีแรกตอนนี้</button><button data-dwsplit>🧩 ใหญ่ไป ให้คิมแตกเป็นขั้นเล็ก</button>` : ""}
       ${x.routine ? `<button data-to="skip">ข้ามวันนี้ (รอบหน้าคิมจัดตามปกติ)</button>` : `<button data-to="1">พรุ่งนี้</button><button data-to="auto">ให้คิมหาวันว่าง</button>
       <label class="fl">เลือกวันเอง<input type="date" name="pick" min="${tmr}" max="${max}" value="${tmr}"></label><button data-to="pick">เลื่อนไปวันที่เลือก</button>`}` : ""}
     ${x.tid && !isExt ? `<p class="sh">ความสำคัญ</p><div class="seg">${[[1, "❗ สำคัญ"], [2, "ปกติ"], [3, "ว่างค่อยทำ"]].map(([k, l]) => `<button data-pr="${k}" aria-pressed="${(x.pri ?? 2) === k}">${l}</button>`).join("")}</div>
@@ -1507,6 +1509,8 @@ function rowSheet(x, today) {
       return act(`a=task_del&t=${x.tid}`).then(() => reloadGarden().catch(() => null));
     }
     if (e.target.closest("[data-start]")) { bg.remove(); return act(`a=pstart&p=${x.pid}`); }
+    if (e.target.closest("[data-dwnow]")) { bg.remove(); return act(`a=dw_now&t=${x.tid}`); }
+    if (e.target.closest("[data-dwsplit]")) { bg.remove(); toast("คิมกำลังแตกงานให้…"); return act(`a=dw_split&t=${x.tid}`).then(() => reloadGarden().catch(() => null)); }
     if (e.target.closest("[data-savenote]")) {
       const note = bg.querySelector("[name=tnote]").value.trim();
       x.note = note || null; bg.remove(); drawDays();
