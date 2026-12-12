@@ -225,6 +225,7 @@
   #selbar button { border-radius: 10px; padding: 8px 10px; border: 1px solid var(--line); background: var(--card); font: inherit; }
   #selbar [data-selmove] { background: var(--leaf); color: #fff; border-color: var(--leaf); }
   #selbar [data-selmove]:disabled { opacity: .5; }
+  button[data-errundo] { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 3px 10px; font: inherit; font-size: 13px; color: var(--leaf); white-space: nowrap; }
   .warnbox { background: #fdecea; color: #a1412f; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
   ol.subl { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
   ol.subl li { padding: 2px 0; }
@@ -377,7 +378,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v41";
+const VERSION = "v42";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -713,7 +714,8 @@ function drawGoals(data) {
   const sortBtn = active.length > 1 ? `<div class="gsort"><button data-gsort>🤖 ให้คิมช่วยจัดกลุ่มเป้า</button></div>` : "";
   const err = data.errands ?? { todo: [], done: 0 };
   const errHtml = true ? `<p class="grp-h">📌 งานทั่วไป · ค้าง ${err.todo.length}${err.done ? ` · เคลียร์แล้ว ${err.done}` : ""}<button class="gadd2" data-adderr="1">+ เพิ่ม</button></p>
-    <div class="gc errs" style="padding:4px 14px"><ul class="tasks">${err.todo.map((e) => taskLi({ ...e, status: "todo" }, data.today)).join("") || '<li><span class="t" style="color:var(--muted)">เคลียร์หมดแล้ว 🎉</span></li>'}</ul></div>` : "";
+    <div class="gc errs" style="padding:4px 14px"><ul class="tasks">${err.todo.map((e) => taskLi({ ...e, status: "todo" }, data.today)).join("") || '<li><span class="t" style="color:var(--muted)">เคลียร์หมดแล้ว 🎉</span></li>'}</ul>
+    ${err.recent?.length ? `<details class="more"><summary>✓ เสร็จแล้ว · ${err.recent.length} <small>(30 วันล่าสุด)</small></summary><ul class="tasks">${err.recent.map((e) => `<li class="done"><span class="mk"></span><span class="t">${escapeHtml(e.title)}${e.doneAt ? `<span class="when">เสร็จ ${thDate(e.doneAt)}</span>` : ""}</span><button class="unpark" data-errundo="${e.id}">เอากลับมา</button></li>`).join("")}</ul></details>` : ""}</div>` : "";
   const pe = (data.parked || []).filter((p) => !p.goal_id || !(data.goals || []).some((g) => g.id === p.goal_id && ["active", "paused"].includes(g.status)));
   const parkErr = pe.length ? `<details class="gc" style="padding:4px 14px"><summary class="grp-h" style="list-style:none;cursor:pointer">💤 งานที่พักไว้ · ${pe.length} (ไม่หาย กดกลับมาทำได้)</summary><ul class="tasks">${pe.map((p) => `<li class="parked"><span class="t">${escapeHtml(p.title)}<span class="when">${p.until ? `กลับมา ${thDate(p.until)}` : "ไม่มีกำหนด"}</span></span><button class="unpark" data-unpark="${p.id}">กลับมาทำ</button></li>`).join("")}</ul></details>` : "";
   const otherHtml = others.length ? `<details class="gsec" data-sec="other"${secOpen.has("other") ? " open" : ""}><summary class="grp-h">💤 พักไว้ / สำเร็จแล้ว · ${others.length} <small>(แตะเพื่อดู)</small></summary>${others.map((g) => goalCard(g, data.today, openIds.has(String(g.id)))).join("")}</details>` : "";
@@ -1030,6 +1032,11 @@ function subMoveSheet(ids) {
     } catch (_) { go.disabled = false; go.textContent = "ย้าย"; toast("ทำไม่สำเร็จ ลองอีกครั้งนะ"); }
   });
 }
+document.addEventListener("click", async (e) => {
+  const u = e.target.closest("[data-errundo]"); if (!u) return;
+  u.disabled = true; u.textContent = "…";
+  try { const j = await goalAct(`a=errand_undo&t=${u.dataset.errundo}`); if (j) { toast(j.note); await reloadGarden(); } } catch (_) { u.disabled = false; u.textContent = "เอากลับมา"; }
+});
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-edit]"); if (!el) return;
   const f = findTask(el.dataset.edit); if (!f) return;
@@ -1861,7 +1868,7 @@ function demoData() {
       { id: 1, goal_id: 1, category: "IELTS 7", kind: "link", title: "เทคนิค Reading True/False/Not Given", summary: "• อ่านคำถามก่อน ขีดคีย์เวิร์ด\n• Not Given = ในบทความไม่พูดถึงเลย\n• อย่าใช้ความรู้รอบตัวตอบ", source_url: "https://example.com/ielts-reading", created_at: today },
       { id: 2, goal_id: null, category: "ไอเดียธุรกิจ", kind: "idea", title: "กล่องสุ่มขนมสุนัขรายเดือน", summary: "• ส่งเดือนละครั้ง 3 รสชาติ\n• ทดลองกับลูกค้า PAWERY เดิมก่อน", source_url: null, created_at: today },
       { id: 3, goal_id: null, category: "อาหาร", kind: "image", title: "สูตรอกไก่อบสมุนไพร", summary: "• อกไก่ 200 g · โปรตีน ~46 g\n• อบ 200°C 20 นาที", source_url: null, created_at: today },
-    ], errands: { todo: [{ id: 901, title: "ส่งงานกลุ่ม MBA", due: ahead(2) }, { id: 902, title: "จ่ายค่าบัตร", due: ahead(-1), repeat: 30 }], done: 7 },
+    ], errands: { todo: [{ id: 901, title: "ส่งงานกลุ่ม MBA", due: ahead(2) }, { id: 902, title: "จ่ายค่าบัตร", due: ahead(-1), repeat: 30 }], done: 7, recent: [{ id: 903, title: "ไปส่งปณ. PKF", doneAt: ahead(-1) }, { id: 904, title: "ซื้อชุดไปงานแต่ง", doneAt: ahead(-2) }] },
     stats: { jarMonth: 540, jarTotal: 1380, keptMonth: 18, promisedMonth: 22, keptTotal: 40 },
     yearGoals: [
       { id: 1, title: "ไปแลกเปลี่ยน CBS เดนมาร์ก", why: "อยากใช้ชีวิตต่างประเทศสักครั้ง", measure: null, unit: null, target: null, current: null, due: "2027-09-01", goals: [11], milestones: [{ month: ahead(12), title: "สอบ TOEFL ITP ให้ได้ 550+", done: false }, { month: "2027-03-15", title: "ส่งใบสมัคร", done: false }] },
