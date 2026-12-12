@@ -378,7 +378,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v42";
+const VERSION = "v43";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -742,7 +742,10 @@ function drawRoutines(data) {
   const el = document.getElementById("rt-board"); if (!el) return;
   const goals = (data.goals || []).filter((g) => g.status === "active" && g.tasks.some((t) => t.status === "routine"));
   const all = goals.flatMap((g) => g.tasks.filter((t) => t.status === "routine"));
-  if (!all.length) { el.innerHTML = `<p class="hint">${L("ยังไม่มีกิจวัตร เพิ่มได้ในการ์ดเป้าหมาย (+ เพิ่มงาน → กิจวัตร)", "No routines yet")}</p>`; return; }
+  // กิจวัตรของเป้าที่พักไว้: ไม่ขึ้นในวันนี้ → บอกให้รู้ ไม่หายไปเงียบๆ
+  const sleep = (data.goals || []).filter((g) => g.status === "paused").flatMap((g) => g.tasks.filter((t) => t.status === "routine").map((t) => ({ t, g })));
+  const sleepHtml = sleep.length ? `<p class="note">💤 กิจวัตรของเป้าที่พักไว้ (ไม่ขึ้นในวันนี้): ${sleep.map(({ t, g }) => `${escapeHtml(t.title)} <small>(${escapeHtml(cutS(g.title, 20))})</small>`).join(" · ")} — ปลุกเป้าได้ที่กลุ่ม "พักไว้" ในแท็บเป้าหมาย</p>` : "";
+  if (!all.length) { el.innerHTML = sleepHtml + `<p class="hint">${L("ยังไม่มีกิจวัตร เพิ่มได้ในการ์ดเป้าหมาย (+ เพิ่มงาน → กิจวัตร)", "No routines yet")}</p>`; return; }
   const cap = (t) => Math.min(t.weekTarget, 7);
   const done = all.reduce((s, t) => s + Math.min(t.wkDone ?? 0, cap(t)), 0), target = all.reduce((s, t) => s + cap(t), 0);
   const last = all.reduce((s, t) => s + Math.min(t.lastWk ?? 0, cap(t)), 0);
@@ -757,7 +760,7 @@ function drawRoutines(data) {
     return `<div class="rtrow editable" data-edit="${t.id}" style="--tc:${col || "var(--leaf)"}"><span class="rtn"><i class="rtdot"></i>${escapeHtml(t.title)}<small>${escapeHtml(cutS(gOf(t)?.title || "", 22))} · ${freq(t)}${mins(t.minutes)}</small></span>${(t.wk || Array(7).fill("off")).map((x, i) => `<span class="c ${x}${i === tIdx ? " now" : ""}" title="${x}">${CELL[x] || ""}</span>`).join("")}<span class="rtc ${k >= n ? "ok" : ""}">${k}/${n}</span></div>`;
   };
   el.innerHTML = `<div class="sum"><div><b>${done}/${target}</b><span>${L("ครั้งที่ทำแล้วสัปดาห์นี้", "done this week")}</span></div><div><b>${all.length}</b><span>${L("กิจวัตร", "routines")}</span></div><div><b>${left}</b><span>${L("ยังต้องทำอีก", "still to do")}</span></div></div>
-    ${cmp ? `<p class="rtcmp">${cmp}</p>` : ""}
+    ${cmp ? `<p class="rtcmp">${cmp}</p>` : ""}${sleepHtml}
     ${all.some((t) => !t.slot) ? `<div class="gsort"><button data-rtslots>🤖 ให้คิมเดาช่วงเวลา (เช้า/เย็น)</button></div>` : ""}
     <p class="rtwk">${L("สัปดาห์นี้", "This week")} · ${data.week ? `${thDate(data.week.from)} – ${thDate(data.week.to)}` : ""}</p>
     ${["morning", "day", "evening", "any"].map((k) => [k, all.filter((t) => (t.slot || "any") === k)]).filter(([, l]) => l.length).map(([k, l]) => `<div class="rtg"><p class="rtgh">${SLOT[k]} <small>· ${l.length}</small></p>${head}${l.map((t) => rowH(t, gcol(t))).join("")}</div>`).join("")}
