@@ -229,6 +229,31 @@
   .trow { display: flex; gap: 8px; } .trow .fl { flex: 1; min-width: 0; }
   .sheet input[type="date"], .sheet input[type="time"] { width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; -webkit-appearance: none; appearance: none; }
   details.addmore { margin: 10px 0 4px; } details.addmore > summary { color: var(--leaf); font-size: 14px; padding: 6px 0; }
+  .wbtn { width: 100%; text-align: left; font: inherit; }
+  .wpr { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: 8px; font-size: 13px; margin: 4px 0; }
+  .wgap { position: relative; height: 10px; background: #ece8df; border-radius: 99px; } .wgap i { position: absolute; top: 0; bottom: 0; background: #f2b3c8; border-radius: 99px; } .wgap b { position: absolute; top: -2px; width: 4px; height: 14px; background: #2f6fb0; border-radius: 2px; margin-left: -2px; }
+  .wrow { border-top: 1px solid var(--line); padding: 8px 0; display: grid; gap: 4px; } .wrow label { display: grid; grid-template-columns: 70px 1fr; align-items: center; font-size: 13px; } .wrow output { font-weight: 700; margin-left: 4px; } .wrow input[type=range] { width: 100%; } .wrow input[type=text] { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .ttree .tkids { margin-left: 14px; padding-left: 12px; border-left: 2px solid #e6e1d6; }
+  .tn { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; } .ti { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex: none; font-size: 14px; }
+  .tt { font-size: 14px; line-height: 1.35; } .tt small { display: block; color: var(--muted); font-size: 12px; }
+  .tw .ti { background: #efe3fb; } .tw .tt { font-weight: 700; color: #6b3fa0; } .tg .ti { background: #fde2e2; } .tg .tt { font-weight: 700; } .tm .ti { background: #dfeafb; } .tp .ti { background: #dcf3e6; } .tk .ti { background: #fdebd6; } .tn.muted .tt { color: var(--muted); font-style: italic; }
+  .tbr > summary { list-style: none; cursor: pointer; } .tbr > summary::-webkit-details-marker { display: none; }
+  .ltiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .ltile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; text-align: left; font: inherit; display: flex; flex-direction: column; gap: 4px; min-height: 112px; }
+  .ltile.on, .lmc.on { border-color: var(--leaf); box-shadow: 0 0 0 2px #3f9b6b33; }
+  .ltile small { color: var(--muted); font-size: 12px; } .ltile em { font-style: normal; font-size: 12px; color: var(--muted); margin-top: auto; }
+  .lbig { font-size: 28px; font-weight: 800; line-height: 1.1; } .good { color: #2e7d4f; } .bad { color: #c0563f; }
+  .lrings { display: flex; gap: 2px; } .lbars { display: flex; gap: 14px; align-items: flex-end; height: 66px; }
+  .lbars span { display: flex; flex-direction: column; align-items: center; gap: 2px; } .lbars i { width: 22px; border-radius: 6px 6px 2px 2px; display: block; } .lbars small { font-size: 11px; color: var(--muted); }
+  .lmonths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+  .lmc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px; font: inherit; text-align: left; }
+  .lmh { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 6px; }
+  .lpct { color: #fff; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 6px; }
+  .lmini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; } .lmini i { aspect-ratio: 1; border-radius: 3px; display: block; } .lmini i.pad { background: none; } .lmini i.td { outline: 2px solid #3a352c; outline-offset: -1px; }
+  .ldots { display: flex; gap: 4px; align-items: center; margin-top: 6px; min-height: 12px; } .ldots i { width: 10px; height: 10px; border-radius: 50%; display: block; } .ldots i.lt { background: none !important; border: 2px solid; width: 6px; height: 6px; } .ldots span { font-size: 11px; margin-left: auto; }
+  .lnote { background: #fbfaf6; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0 0 8px; font-size: 13.5px; } .lnote ul { margin: 6px 0 0; padding-left: 16px; } .lnote li { margin: 4px 0; } .lnote small { color: var(--muted); }
+  .ltag { display: inline-flex; align-items: center; gap: 4px; margin: 0 8px 4px 0; } .ltag i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; } .ltag.lt i { background: none !important; border: 2px solid; width: 5px; height: 5px; }
+  .llegend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--muted); margin: 2px 0 12px; } .llegend i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 3px; vertical-align: -1px; }
   .mfl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
   .mfl small { color: var(--muted); min-width: 44px; }
   .mfc { background: var(--sky); color: var(--leaf); border: 1px solid var(--leaf); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
@@ -396,7 +421,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v53";
+const VERSION = "v56";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -1822,6 +1847,189 @@ async function loadOverview(y) {
 }
 const hrs = (m) => (m / 60).toFixed(m >= 600 ? 0 : 1);
 // 🧭 เป้าปี (อยู่บนสุดของแท็บภาพรวม)
+// 🗺 ภาพรวมชีวิต (ชุด 8b): กราฟิกก่อน แตะแล้วค่อยอ่านโน้ต
+let LIFE_T = null, LIFE_M = null;   // แตะไทล์/เดือน → เปิดโน้ตสั้นๆ
+const ring = (pct, color, size = 64, inner = "") => {
+  const r = size / 2 - 6, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct || 0));
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#ece8df" stroke-width="7"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c * p) / 100} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="53%" text-anchor="middle" dominant-baseline="middle" font-size="${size / 4.2}" font-weight="700" fill="#3a352c">${inner}</text></svg>`;
+};
+const DOTC = ["#3f9b6b", "#2f6fb0", "#e0913a", "#9b59b6", "#d9655a", "#2a9d8f", "#c2477f"];
+const dotColor = (name) => { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return DOTC[h % DOTC.length]; };
+function lifeData(g, o) {
+  const today = g.today || "", ym = today.slice(0, 7);
+  const yg = (g.yearGoals || []).map((y) => {
+    const pct = y.target != null && y.current != null ? Math.max(0, Math.min(100, Math.round(((y.current - (y.start ?? 0)) / ((y.target - (y.start ?? 0)) || 1)) * 100))) : null;
+    const late = (y.milestones || []).filter((m) => !m.done && m.month < today);
+    const nx = (y.milestones || []).find((m) => !m.done);
+    return { ...y, pct, late, nx };
+  });
+  const goalsOn = (g.goals || []).filter((x) => x.status !== "done" && x.status !== "dropped");
+  const late = [...goalsOn.flatMap((x) => (x.tasks || []).filter((t) => t.status === "todo" && t.due && t.due < today).map((t) => ({ title: t.title, due: t.due, goal: x.title }))),
+    ...((g.errands?.todo || []).filter((t) => t.due && t.due < today).map((t) => ({ title: t.title, due: t.due, goal: "งานทั่วไป" })))].sort((a, b) => a.due.localeCompare(b.due));
+  const cal = o?.calendar || [], byDay = new Map(cal.map((d) => [d.day, d])), heat = o?.heat || {};
+  const load = (d) => d.busy - d.routine + (d.events || []).reduce((s, e) => s + (e.minutes || 0), 0);
+  const months = [0, 1, 2].map((i) => {
+    const m = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + i, 1)).toISOString().slice(0, 7);
+    const ds = cal.filter((d) => d.day.startsWith(m)), work = ds.filter((d) => !d.rest);
+    const free = work.reduce((s, d) => s + (d.free || 0), 0), used = work.reduce((s, d) => s + load(d), 0);
+    const pct = free ? Math.round((used / free) * 100) : 0;
+    const f = (g.monthFocus || []).find((x) => x.month === m) || {};
+    const ms = yg.flatMap((y) => (y.milestones || []).filter((x) => x.month.startsWith(m)).map((x) => ({ ...x, yt: y.title })));
+    const appts = ds.flatMap((d) => [...(d.events || []).filter((e) => e.at).map((e) => ({ day: d.day, t: e.title })), ...(d.tasks || []).filter((t) => t.at).map((t) => ({ day: d.day, t: t.title }))]);
+    return { m, ds, work, free, used, pct, f, ms, appts, open: work.filter((d) => d.free && load(d) <= d.free * 0.5).length, full: work.filter((d) => d.free && load(d) > d.free).length, rest: ds.length - work.length };
+  });
+  return { today, ym, yg, late, months, byDay, heat, load };
+}
+function lifeBlock(g, o) {
+  if (!g) return "";
+  const D = lifeData(g, o), { today, yg, late, months, byDay, heat, load } = D;
+  const MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+  const ml = (m) => `${MON[Number(m.slice(5, 7)) - 1]} ${String(Number(m.slice(0, 4)) + 543).slice(2)}`;
+  const hr = (m) => m >= 60 ? `${Math.round(m / 6) / 10} ชม.` : `${m} นาที`;
+  const dm = (d) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
+  const lc = (p) => p > 100 ? "#d9655a" : p > 70 ? "#e0b43a" : "#6cbf8b";
+  // ---- ไทล์ทิศทาง ----
+  const thisYear = o?.stats && o.year === Number(today.slice(0, 4));
+  const p = thisYear ? o.prev : null, dPct = p && p.minutes ? Math.round(((o.stats.minutes - p.minutes) / p.minutes) * 100) : null;
+  const mi = Number(today.slice(5, 7)) - 1, cur = thisYear ? o.months?.[mi] : null, prv = thisYear && mi > 0 ? o.months?.[mi - 1] : null;
+  const mx = Math.max(1, cur?.min || 0, prv?.min || 0);
+  const tiles = [
+    { k: "goals", h: "เป้าปี", body: yg.length ? `<div class="lrings">${yg.slice(0, 3).map((y) => `<span>${ring(y.pct ?? 0, y.late.length ? "#e0913a" : "#3f9b6b", 52, y.pct != null ? `${y.pct}%` : "–")}</span>`).join("")}</div>` : `<div class="lbig">–</div>`,
+      foot: yg.length ? (yg.some((y) => y.late.length) ? `<span class="bad">● ตามหลัง ${yg.filter((y) => y.late.length).length}</span>` : `<span class="good">● ตามแผน</span>`) : "ยังไม่ตั้ง" },
+    { k: "year", h: "ปีนี้ vs ปีก่อน", body: dPct != null ? `<div class="lbig ${dPct >= 0 ? "good" : "bad"}">${dPct >= 0 ? "▲" : "▼"} ${Math.abs(dPct)}%</div>` : `<div class="lbig">${thisYear ? o.stats.days : "–"}</div>`, foot: dPct != null ? "เวลาที่ลงมือ" : "วันที่ลงมือ" },
+    { k: "month", h: "เดือนนี้ vs เดือนก่อน", body: `<div class="lbars"><span><i style="height:${Math.round(((prv?.min || 0) / mx) * 44) + 2}px;background:#cfc8b8"></i><small>ก่อน</small></span><span><i style="height:${Math.round(((cur?.min || 0) / mx) * 44) + 2}px;background:#3f9b6b"></i><small>นี้</small></span></div>`, foot: cur ? hr(cur.min) : "–" },
+    { k: "late", h: "งานหลุด", body: `<div class="lbig ${late.length ? "bad" : "good"}">${late.length ? `⚠ ${late.length}` : "✓ 0"}</div>`, foot: late.length ? "เลยกำหนด" : "ไม่มีค้าง" },
+  ];
+  const tileNote = {
+    goals: yg.length ? yg.map((y) => `<li><b>${escapeHtml(y.title)}</b> ${y.pct != null ? `· ${y.pct}%` : ""}${y.late.length ? ` · <span class="bad">หมุดเลยกำหนด ${y.late.length}</span>` : ""}${y.nx ? `<br><small>ถัดไป: ${escapeHtml(y.nx.title)} · ${thDate(y.nx.month)}</small>` : ""}</li>`).join("") : "<li>ยังไม่มีเป้าปี พิมพ์ \"เป้าปี\" ในแชทคิม</li>",
+    year: thisYear ? `<li>ปีนี้: ลงมือ ${o.stats.days} วัน · ${hr(o.stats.minutes)} · ${o.stats.done} งาน</li>${p ? `<li>ปีก่อนช่วงเดียวกัน: ${p.days} วัน · ${hr(p.minutes)} · ${p.done} งาน</li>` : "<li>ยังไม่มีข้อมูลปีก่อนให้เทียบ</li>"}` : "",
+    month: `<li>เดือนนี้ (ถึงวันนี้): ${hr(cur?.min || 0)} · ${cur?.done || 0} งาน</li>${prv ? `<li>เดือนก่อนทั้งเดือน: ${hr(prv.min)} · ${prv.done} งาน</li>` : ""}`,
+    late: late.length ? `${late.slice(0, 15).map((t) => `<li>${escapeHtml(t.title)} <small>${escapeHtml(t.goal)} · ส่ง ${dm(t.due)}</small></li>`).join("")}<li class="note">บอกคิมในแชท เช่น "งานที่เลยกำหนด อันไหนตัดได้บ้าง"</li>` : "<li>ไม่มีงานเลยกำหนด 👍</li>",
+  };
+  // ---- การ์ดเดือน: ปฏิทินจิ๋ว (ผ่านมา = ทำไปเท่าไหร่ · ข้างหน้า = แน่นแค่ไหน) ----
+  const mini = (m) => {
+    const [yy, mm] = m.split("-").map(Number), n = new Date(Date.UTC(yy, mm, 0)).getUTCDate(), wd0 = new Date(Date.UTC(yy, mm - 1, 1)).getUTCDay();
+    let c = '<i class="pad"></i>'.repeat(wd0);
+    for (let i = 1; i <= n; i++) {
+      const k = `${m}-${String(i).padStart(2, "0")}`, d = byDay.get(k);
+      let col;
+      if (k < today) { const v = heat[k] || 0; col = !v ? "#ece8df" : v >= 60 ? "#2e7d4f" : v >= 30 ? "#5fae80" : "#a8d5b8"; }
+      else if (!d) col = "#f4f1ea";
+      else if (d.rest) col = "#cfd6dd";
+      else { const l = load(d); col = !d.free ? (l ? "#e8857b" : "#f4f1ea") : l <= d.free * 0.5 ? "#bfe5cc" : l <= d.free ? "#f3d77e" : "#e8857b"; }
+      c += `<i style="background:${col}"${k === today ? ' class="td"' : ""}></i>`;
+    }
+    return `<div class="lmini">${c}</div>`;
+  };
+  const cards = months.map((x, i) => `<button class="lmc${LIFE_M === i ? " on" : ""}" data-lm="${i}">
+      <div class="lmh"><b>${ml(x.m)}</b>${x.ds.length ? `<span class="lpct" style="background:${lc(x.pct)}">${x.pct}%</span>` : ""}</div>
+      ${mini(x.m)}
+      <div class="ldots">${(x.f.focus || []).map((t) => `<i style="background:${dotColor(t)}"></i>`).join("")}${(x.f.light || []).map((t) => `<i class="lt" style="border-color:${dotColor(t)}"></i>`).join("")}${x.ms.length ? `<span>📍${x.ms.length}</span>` : ""}</div>
+    </button>`).join("");
+  const sel = LIFE_M != null ? months[LIFE_M] : null;
+  const monthNote = sel ? `<div class="lnote"><b>${ml(sel.m)}</b>
+      <ul>${(sel.f.focus || []).length ? `<li>${sel.f.focus.map((t) => `<span class="ltag"><i style="background:${dotColor(t)}"></i>${escapeHtml(t)}</span>`).join("")}${(sel.f.light || []).map((t) => `<span class="ltag lt"><i style="border-color:${dotColor(t)}"></i>${escapeHtml(t)} (เบาๆ)</span>`).join("")}</li>` : "<li>ยังไม่ได้ตั้งโฟกัส พิมพ์บอกคิม เช่น \"โฟกัสมกรา: อังกฤษ\"</li>"}
+      ${sel.ds.length ? `<li>งานที่จัดไว้ ~${hr(sel.used)} จากเวลาว่าง ~${hr(sel.free)} (${sel.pct}%) · ว่างมาก ${sel.open} วัน · แน่นเกิน ${sel.full} วัน · พัก ${sel.rest} วัน</li>` : ""}
+      ${sel.ms.map((x) => `<li>${x.done ? "✅" : x.month < today ? "⏰" : "📍"} ${escapeHtml(x.title)} <small>${escapeHtml(x.yt)}</small></li>`).join("")}
+      ${sel.appts.slice(0, 6).map((a) => `<li>📌 ${dm(a.day)} ${escapeHtml(a.t)}</li>`).join("")}
+      ${sel.f.note ? `<li>📝 ${escapeHtml(sel.f.note)}</li>` : ""}</ul></div>` : "";
+  const tNote = LIFE_T ? `<div class="lnote"><b>${tiles.find((t) => t.k === LIFE_T).h}</b><ul>${tileNote[LIFE_T]}</ul></div>` : "";
+  return `<div id="life"><p class="grp-h">🗺 ภาพรวมชีวิต</p>
+    <div class="ltiles">${tiles.map((t) => `<button class="ltile${LIFE_T === t.k ? " on" : ""}" data-lt="${t.k}"><small>${t.h}</small>${t.body}<em>${t.foot}</em></button>`).join("")}</div>
+    ${tNote}
+    <div class="lmonths">${cards}</div>
+    ${monthNote}
+    <p class="llegend"><span><i style="background:#5fae80"></i>ทำแล้ว</span><span><i style="background:#bfe5cc"></i>ว่าง</span><span><i style="background:#f3d77e"></i>พอดี</span><span><i style="background:#e8857b"></i>แน่นเกิน</span><span><i style="background:#cfd6dd"></i>พัก</span> · แตะเพื่ออ่านโน้ต</p></div>`;
+}
+function bindLife() {
+  const el = document.getElementById("life"); if (!el) return;
+  el.onclick = (e) => {
+    const t = e.target.closest("[data-lt]"), m = e.target.closest("[data-lm]");
+    if (t) LIFE_T = LIFE_T === t.dataset.lt ? null : t.dataset.lt;
+    else if (m) LIFE_M = LIFE_M === Number(m.dataset.lm) ? null : Number(m.dataset.lm);
+    else return;
+    el.outerHTML = lifeBlock(GDATA, OV); bindLife();
+  };
+}
+// 🎡 วงล้อชีวิต (ชุด 8d): พอใจตอนนี้ (พื้นสีฟ้า) เทียบ สำคัญแค่ไหน (เส้นชมพู) · ช่องว่างมาก = ดูแลก่อน
+const AREAS = [["health", "สุขภาพกาย"], ["mind", "ใจ/อารมณ์"], ["relationship", "ความสัมพันธ์"], ["work", "งาน/อาชีพ"], ["money", "การเงิน"],
+  ["learning", "เติบโต/เรียนรู้"], ["fun", "พักผ่อน/สนุก"], ["purpose", "ความหมายชีวิต"], ["home", "บ้าน/สิ่งแวดล้อม"], ["contribution", "การให้"]];
+function wheelSvg(a) {
+  const W = 400, H = 290, cx = W / 2, cy = H / 2 + 2, R = 88, n = AREAS.length;
+  const pt = (i, v) => { const t = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [cx + Math.cos(t) * R * v / 10, cy + Math.sin(t) * R * v / 10]; };
+  let g = "";
+  for (const lv of [2, 4, 6, 8, 10]) g += `<polygon points="${AREAS.map((_, i) => pt(i, lv).join(",")).join(" ")}" fill="none" stroke="#e6e1d6" stroke-width="1"/>`;
+  AREAS.forEach((_, i) => { const [x, y] = pt(i, 10); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#e6e1d6"/>`; });
+  const poly = (key, fill, stroke, dot) => {
+    const ps = AREAS.map(([k], i) => pt(i, a[k]?.[key] || 0));
+    return `<polygon points="${ps.map((p) => p.join(",")).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>` + ps.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${dot}" stroke="${stroke}" stroke-width="1.5"/>`).join("");
+  };
+  g += poly("i", "none", "#e0709a", "#fff") + poly("s", "#3f8fd666", "#2f6fb0", "#2f6fb0");
+  AREAS.forEach(([k, th], i) => {
+    const [x, y] = pt(i, 12.2), anc = Math.abs(x - cx) < 8 ? "middle" : x > cx ? "start" : "end";
+    const gap = (a[k]?.i || 0) - (a[k]?.s || 0);
+    g += `<text x="${x}" y="${y}" text-anchor="${anc}" dominant-baseline="middle" font-size="11" fill="${gap >= 3 ? "#c0563f" : "#6b6457"}" font-weight="${gap >= 3 ? 700 : 400}">${th}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="วงล้อชีวิต">${g}</svg>`;
+}
+function wheelBlock(g) {
+  const w = g?.lifeWheel || {}, a = w.areas || {};
+  const has = AREAS.some(([k]) => a[k]?.s);
+  if (!has) return `<p class="grp-h">🎡 วงล้อชีวิต</p><button class="ycard yempty wbtn" data-wheel="1">🎡 ยังไม่ได้ประเมินชีวิต · แตะเพื่อให้คะแนน 10 ด้าน (ใช้ 2 นาที)<br><small>คิมจะบอกว่าด้านไหนควรดูแลก่อน แล้วใช้ช่วยเลือกโฟกัสแต่ละเดือน</small></button>`;
+  const pr = AREAS.map(([k, th]) => ({ k, th, s: a[k]?.s, i: a[k]?.i, step: a[k]?.step, gap: (a[k]?.i || 0) - (a[k]?.s || 0) })).filter((x) => x.s && x.i && x.gap > 0).sort((x, y) => y.gap - x.gap || y.i - x.i).slice(0, 3);
+  return `<p class="grp-h">🎡 วงล้อชีวิต <small style="font-weight:400">· ประเมิน ${thDate(w.date || "")}</small></p>
+    <div class="ycard">${wheelSvg(a)}
+      <p class="llegend" style="justify-content:center"><span><i style="background:#3f8fd6"></i>พอใจตอนนี้</span><span><i style="background:none;border:2px solid #e0709a"></i>สำคัญแค่ไหน</span><span style="color:#c0563f">ชื่อสีแดง = ห่างมาก</span></p>
+      ${pr.length ? `<p class="ysub"><b>ดูแลก่อน</b></p>${pr.map((x) => `<div class="wpr"><span>${x.th}</span><div class="wgap"><i style="left:${x.s * 10}%;width:${x.gap * 10}%"></i><b style="left:${x.s * 10}%"></b></div><small>${x.s}→${x.i}</small></div>${x.step ? `<p class="ysub" style="margin:0 0 6px 4px">👣 ${escapeHtml(x.step)}</p>` : ""}`).join("")}` : `<p class="ysub">ทุกด้านใกล้เคียงกับที่อยากได้แล้ว 👍</p>`}
+      <button class="linkbtn" data-wheel="1">✏️ ประเมินใหม่ / ใส่ก้าวเล็กๆ เดือนนี้</button>
+    </div>`;
+}
+function wheelSheet() {
+  const w = GDATA?.lifeWheel || {}, a = w.areas || {};
+  const bg = openSheet(`<h4>🎡 ประเมินชีวิต 10 ด้าน</h4>
+    <p class="note">ให้คะแนน 1–10 ตามความรู้สึกตอนนี้ ไม่มีถูกผิด · <b>พอใจ</b> = ตอนนี้เป็นยังไง · <b>สำคัญ</b> = สำคัญกับชีวิตที่อยากได้แค่ไหน</p>
+    <label class="fl">🌟 อยากเป็นคนแบบไหน (ประโยคสั้นๆ)<textarea name="who" rows="2" maxlength="300" placeholder="เช่น คนที่สุขภาพดี พูดอังกฤษคล่อง มีเงินเก็บพอให้เลือกชีวิตได้">${escapeHtml(w.who || "")}</textarea></label>
+    ${AREAS.map(([k, th]) => `<div class="wrow" data-k="${k}"><b>${th}</b>
+      <label><span>พอใจ <output>${a[k]?.s || 5}</output></span><input type="range" min="1" max="10" name="s" value="${a[k]?.s || 5}"></label>
+      <label><span>สำคัญ <output>${a[k]?.i || 7}</output></span><input type="range" min="1" max="10" name="i" value="${a[k]?.i || 7}"></label>
+      <input type="text" name="st" maxlength="120" placeholder="ก้าวเล็กๆ เดือนนี้ (ไม่ใส่ก็ได้)" value="${escapeHtml(a[k]?.step || "")}"></div>`).join("")}
+    <button class="primary" data-go>บันทึก</button>`);
+  const sh = bg.querySelector(".sheet");
+  sh.addEventListener("input", (e) => { if (e.target.type === "range") e.target.previousElementSibling.querySelector("output").textContent = e.target.value; });
+  sh.querySelector("[data-go]").addEventListener("click", async (e) => {
+    const rows = [...sh.querySelectorAll(".wrow")];
+    const s = rows.map((r) => `${r.dataset.k}:${r.querySelector("[name=s]").value}:${r.querySelector("[name=i]").value}`).join(",");
+    const st = rows.map((r) => `${r.dataset.k}:${r.querySelector("[name=st]").value.replace(/[|]/g, " ").trim()}`).join("|");
+    const who = sh.querySelector("[name=who]").value.trim();
+    e.target.disabled = true; e.target.textContent = "กำลังบันทึก…";
+    try { const j = await goalAct(`a=wheel&s=${encodeURIComponent(s)}&st=${encodeURIComponent(st)}&who=${encodeURIComponent(who)}`); if (!j) return; bg.remove(); toast(j.note); await refreshBoth(); }
+    catch (_) { e.target.disabled = false; e.target.textContent = "บันทึก"; toast("ทำไม่สำเร็จ ลองอีกครั้งนะ"); }
+  });
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-wheel]")) { e.stopPropagation(); wheelSheet(); } }, true);
+// 🌳 เส้นทาง: คนที่อยากเป็น → เป้าปี → หมุด → โปรเจกต์ (เป้า) → งานถัดไป
+function treeBlock(g) {
+  if (!g) return "";
+  const yg = g.yearGoals || [], who = g.lifeWheel?.who, today = g.today || "";
+  const goal = (id) => (g.goals || []).find((x) => x.id === id);
+  const nextTasks = (x) => (x?.tasks || []).filter((t) => t.status === "todo").sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")).slice(0, 2);
+  if (!yg.length && !who) return `<p class="grp-h">🌳 เส้นทางสู่คนที่อยากเป็น</p><div class="ycard yempty">ยังไม่มีเป้าปี พิมพ์ <b>เป้าปี</b> ในแชทคิม แล้วเล่าว่าปีหน้าอยากไปถึงอะไร · ใส่ "อยากเป็นคนแบบไหน" ได้ในวงล้อชีวิต</div>`;
+  const node = (cls, icon, txt, sub = "") => `<div class="tn ${cls}"><span class="ti">${icon}</span><span class="tt">${txt}${sub ? `<small>${sub}</small>` : ""}</span></div>`;
+  const ygHtml = yg.map((y, i) => {
+    const pct = y.target != null && y.current != null ? Math.max(0, Math.min(100, Math.round(((y.current - (y.start ?? 0)) / ((y.target - (y.start ?? 0)) || 1)) * 100))) : null;
+    const late = (y.milestones || []).filter((m) => !m.done && m.month < today).length;
+    const ms = (y.milestones || []).filter((m) => !m.done).slice(0, 2);
+    const projs = (y.goals || []).map(goal).filter(Boolean);
+    return `<details class="tbr"${i === 0 ? " open" : ""}><summary>${node("tg", "🎯", escapeHtml(y.title), `${pct != null ? `${pct}%` : ""}${late ? ` · <span class="bad">หมุดเลยกำหนด ${late}</span>` : pct != null ? " · ตามแผน" : ""}`)}</summary>
+      <div class="tkids">
+        ${ms.map((m) => node("tm", "🕒", escapeHtml(m.title), thDate(m.month))).join("") || node("tm muted", "🕒", "ยังไม่มีหมุด")}
+        ${projs.map((p) => `${node("tp", "📁", escapeHtml(p.title), p.status === "paused" ? "พักไว้" : "")}<div class="tkids">${nextTasks(p).map((t) => node("tk", "✅", escapeHtml(t.title), t.due ? `ส่ง ${thDate(t.due)}` : "")).join("") || node("tk muted", "✅", "ยังไม่มีงานถัดไป")}</div>`).join("") || node("tp muted", "📁", "ยังไม่ได้ผูกโปรเจกต์ · บอกคิมว่าเป้าไหนช่วยเป้าปีนี้")}
+      </div></details>`;
+  }).join("");
+  return `<p class="grp-h">🌳 เส้นทางสู่คนที่อยากเป็น</p>
+    <div class="ycard ttree">${node("tw", "🌟", who ? escapeHtml(who) : "อยากเป็นคนแบบไหน? ใส่ได้ในวงล้อชีวิต")}<div class="tkids">${ygHtml}</div>
+    <p class="llegend"><span>🌟 คนที่อยากเป็น</span><span>🎯 เป้าปี</span><span>🕒 หมุด</span><span>📁 โปรเจกต์</span><span>✅ งานถัดไป</span> · แตะเป้าปีเพื่อพับ/เปิด</p></div>`;
+}
 // โฟกัสรายเดือน (ชุด 8a): เดือนนี้ทำอะไรเป็นหลัก · เดือนถัดไปพับไว้
 function monthBlock(data) {
   const mf = data?.monthFocus || [];
@@ -1884,7 +2092,7 @@ function drawOverview() {
   const vs = (now, before, fmt = (x) => x) => o.prev ? `<em class="vs">${L("ปีก่อนช่วงเดียวกัน", "Same period last year")} ${fmt(before)}${now > before ? " ↑" : ""}</em>` : "";
   const curM = o.year === Number(o.today.slice(0, 4)) ? Number(o.today.slice(5, 7)) : 0;
   const mNow = curM ? o.months[curM - 1] : null, mPrev = curM > 1 ? o.months[curM - 2] : null;
-  box.innerHTML = `${monthBlock(GDATA)}${yearBlock(GDATA)}
+  box.innerHTML = `${lifeBlock(GDATA, o)}${wheelBlock(GDATA)}${treeBlock(GDATA)}
     <div class="ov-top"><b>${L("ภาพรวมปี", "Year")} ${LANG === "en" ? o.year : o.year + 543}</b>
       <select id="ov-year" aria-label="${L("เลือกปี", "Year")}">${o.years.slice().reverse().map((y) => `<option value="${y}" ${y === o.year ? "selected" : ""}>${LANG === "en" ? y : y + 543}</option>`).join("")}</select></div>
     <div class="kpis">
@@ -1907,6 +2115,7 @@ function drawOverview() {
     <div id="cal"></div>
     <details class="ngrp" style="margin-top:16px"><summary>🌱 ${L("สวนของเธอ", "Your garden")}</summary><div style="padding:0 10px 10px"><svg id="garden" viewBox="0 0 360 250" role="img" aria-label="สวนเป้าหมาย"></svg><ul class="goal-list" id="goal-list"></ul></div></details>`;
   box.querySelector("#ov-year").onchange = (e) => loadOverview(e.target.value);
+  bindLife();
   if (GDATA) drawGarden(GDATA.goals);
   drawCal();
 }
@@ -2015,6 +2224,7 @@ function demoData() {
       { id: 3, goal_id: null, category: "อาหาร", kind: "image", title: "สูตรอกไก่อบสมุนไพร", summary: "• อกไก่ 200 g · โปรตีน ~46 g\n• อบ 200°C 20 นาที", source_url: null, created_at: today },
     ], errands: { todo: [{ id: 901, title: "ส่งงานกลุ่ม MBA", due: ahead(2) }, { id: 902, title: "จ่ายค่าบัตร", due: ahead(-1), repeat: 30 }], done: 7, recent: [{ id: 903, title: "ไปส่งปณ. PKF", doneAt: ahead(-1) }, { id: 904, title: "ซื้อชุดไปงานแต่ง", doneAt: ahead(-2) }] },
     stats: { jarMonth: 540, jarTotal: 1380, keptMonth: 18, promisedMonth: 22, keptTotal: 40 },
+    lifeWheel: { date: "2026-12-19", who: "คนที่สุขภาพดี พูดอังกฤษคล่อง และมีเงินเก็บพอจะเลือกชีวิตเองได้", areas: { health: { s: 4, i: 9, step: "เดินวันละ 20 นาที 3 วัน/สัปดาห์" }, mind: { s: 5, i: 8 }, relationship: { s: 7, i: 8 }, work: { s: 6, i: 7 }, money: { s: 5, i: 9, step: "ตั้งงบรายเดือนใหม่" }, learning: { s: 6, i: 9, step: "อ่านอังกฤษวันละ 30 นาที" }, fun: { s: 4, i: 6 }, purpose: { s: 5, i: 7 }, home: { s: 6, i: 6 }, contribution: { s: 3, i: 5 } } },
     monthFocus: [
       { month: "2026-12", focus: ["งานประจำ", "CMMU EN", "Lover"], light: [], note: "ทำเฉพาะงานที่มีเส้นตายจริง ไม่เริ่มโปรเจกต์เสริม" },
       { month: "2027-01", focus: ["IELTS 7 & TOEFL ITP 550+", "Little Ledger", "Affiliate"], light: ["B & B"], note: "จองวันสอบรอบใหม่" },
