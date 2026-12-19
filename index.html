@@ -226,12 +226,24 @@
   #selbar [data-selmove] { background: var(--leaf); color: #fff; border-color: var(--leaf); }
   #selbar [data-selmove]:disabled { opacity: .5; }
   button[data-errundo] { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 3px 10px; font: inherit; font-size: 13px; color: var(--leaf); white-space: nowrap; }
+  .trow { display: flex; gap: 8px; } .trow .fl { flex: 1; min-width: 0; }
+  .sheet input[type="date"], .sheet input[type="time"] { width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; -webkit-appearance: none; appearance: none; }
+  details.addmore { margin: 10px 0 4px; } details.addmore > summary { color: var(--leaf); font-size: 14px; padding: 6px 0; }
+  .dtype, .wfhwk { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; font-size: 13px; }
+  .dtype > span, .wfhwk > span { color: var(--muted); margin-right: 2px; }
+  .wfhwk > span { width: 100%; }
+  .dtype button, .wfhwk button { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 4px 9px; font: inherit; font-size: 13px; }
+  .wfhwk button { display: inline-flex; flex-direction: column; align-items: center; padding: 3px 7px; line-height: 1.2; }
+  .wfhwk button small { font-size: 10px; color: var(--muted); }
+  .dtype button[aria-pressed="true"], .wfhwk button[aria-pressed="true"] { background: var(--sky); border-color: var(--leaf); color: var(--leaf); }
+  .dtbadge { margin: 6px 0; font-size: 13px; color: var(--leaf); background: var(--sky); border-radius: 10px; padding: 6px 10px; }
   .warnbox { background: #fdecea; color: #a1412f; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
   ol.subl { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
   ol.subl li { padding: 2px 0; }
   ol.subl li.done { text-decoration: line-through; opacity: .6; }
   ul.subed { list-style: none; padding: 0; margin: 4px 0 8px; }
   ul.subed li span { flex: 1; min-width: 0; }
+  ul.subed input.subday { flex: none; width: 128px; font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); margin-left: 6px; }
   ul.subed li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   ul.subed li.done span { text-decoration: line-through; color: var(--muted); }
   .sheet ul.subed button, ul.subed button { width: auto; flex: none; margin: 0; border: 0; background: none; color: var(--muted); font-size: 15px; padding: 2px 8px; min-height: 0; }
@@ -378,7 +390,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v43";
+const VERSION = "v51";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -812,14 +824,14 @@ async function goalAct(data) {
   if (!r.ok) throw new Error(j.error || r.status);
   return j;
 }
-async function reloadGarden() {
+async function reloadGarden(keepDays = false) {
   if (DEMO) return;
   try {
     const r = await fetch(FUNCTION_URL, { headers: { "x-line-id-token": ID_TOKEN } });
     if (r.status === 401 && relogin()) return;
     const y = window.scrollY;
     if (r.ok) { render(await r.json(), NAME); window.scrollTo(0, y); }
-    DAYS = null; OV = null;
+    if (!keepDays) DAYS = null; OV = null;
   } catch (_) {}
 }
 function openSheet(html) {
@@ -850,7 +862,7 @@ function errandSheet(t) {
   const sh = bg.querySelector(".sheet");
   const send = async (data, btn, busy) => {
     const old = btn.textContent; btn.disabled = true; btn.textContent = busy;
-    try { const j = await goalAct(data); if (!j) return; bg.remove(); toast(j.note); await reloadGarden(); if (DAYS) { DAYS = null; loadDays(); } }
+    try { const j = await goalAct(data); if (!j) return; bg.remove(); toast(j.note); await refreshBoth(); }
     catch (_) { btn.disabled = false; btn.textContent = old; toast("ทำไม่สำเร็จ ลองอีกครั้งนะ"); }
   };
   sh.addEventListener("click", (e) => {
@@ -876,15 +888,40 @@ function errandSheet(t) {
 function subBlock(t, kids) {
   const errand = t.kind === "errand" || t.errand;
   return `<p class="sh">🧩 งานย่อย${kids.length ? ` · ${kids.filter((k) => k.status === "done").length}/${kids.length}` : ""}</p>
-    ${kids.length ? `<ul class="subed">${kids.map((k) => `<li class="${k.status === "done" ? "done" : ""}"><span>${escapeHtml(k.title)}</span><button data-subdel="${k.id}" aria-label="ลบงานย่อย">✕</button></li>`).join("")}</ul>` : `<p>แตกงานนี้เป็นขั้นย่อย เช่น หาข้อมูล → จำสคริปต์ → ทำสไลด์</p>`}
+    ${kids.length ? `<ul class="subed">${kids.map((k) => `<li class="${k.status === "done" ? "done" : ""}"><span>${escapeHtml(k.title)}</span>${(t.subMode || "seq") === "seq" && !errand && k.status !== "done" ? `<input type="date" class="subday" data-subday="${k.id}" value="${k.locked || k.est || ""}" title="ทำวันไหน">` : ""}<button data-subdel="${k.id}" aria-label="ลบงานย่อย">✕</button></li>`).join("")}</ul>${(t.subMode || "seq") === "seq" && !errand ? `<p class="ehint">เปลี่ยนวันที่ข้างงานย่อยได้เลย = ล็อกวันนั้น · ไม่ตั้ง = คิมจัดให้ตามลำดับ</p>` : ""}${kids.length >= 3 ? `<button class="linkbtn" data-subdelall>🗑 ลบงานย่อยทั้งหมด</button>` : ""}` : `<p>แตกงานนี้เป็นขั้นย่อย เช่น หาข้อมูล → จำสคริปต์ → ทำสไลด์</p>`}
     ${!errand ? `<div class="seg">${[["seq", "🧩 แยกวันตามลำดับ"], ["check", "☑️ ทำรวดเดียว"]].map(([k, l]) => kids.length ? `<button data-submode="${k}" aria-pressed="${(t.subMode || "seq") === k}">${l}</button>` : `<button data-nm="${k}" aria-pressed="${k === "seq"}">${l}</button>`).join("")}</div>
     <p>${(t.subMode || "seq") === "seq" || !kids.length ? "แยกวัน = คิมจัดทีละขั้นคนละวัน ขั้นแรกหลุด ที่เหลือเลื่อนตาม · ทำรวดเดียว = ขึ้นวันเดียวเป็นเช็กลิสต์ ติ๊กทีละข้อ" : "ทำรวดเดียว = ขึ้นวันเดียวเป็นเช็กลิสต์ ติ๊กทีละข้อ ข้อที่เหลือยกไปวันถัดไป"}</p>` : `<p>งานทั่วไปเป็นเช็กลิสต์ ทำรวดเดียวในวันเดียว</p>`}
-    <label class="fl">เพิ่มงานย่อย (บรรทัดละ 1 อย่าง)<textarea name="subs" rows="3" maxlength="1500" placeholder="หาข้อมูล&#10;จำสคริปต์&#10;ทำสไลด์"></textarea></label>
+    <label class="fl">เพิ่มงานย่อย (บรรทัดละ 1 อย่าง · ใส่วันท้ายบรรทัดได้ เช่น 17/12)<textarea name="subs" rows="3" maxlength="1500" placeholder="หาข้อมูล 17/12&#10;จำสคริปต์ 18/12&#10;ทำสไลด์"></textarea></label>
     <button data-subadd>+ เพิ่มงานย่อย</button>`;
+}
+// ตั้งวันงานย่อยทีละข้อ (แบบแยกวัน) → ล็อกวันนั้น
+document.addEventListener("change", async (e) => {
+  const inp = e.target.closest("[data-subday]"); if (!inp) return;
+  inp.disabled = true;
+  try { const j = await goalAct(`a=task_edit&t=${inp.dataset.subday}&on=${inp.value || "auto"}`); if (j) { toast(j.note); clearTimeout(SUBT); SUBT = setTimeout(() => refreshBoth().catch(() => null), 800); } }
+  catch (_) { toast("ตั้งวันไม่สำเร็จ ลองอีกครั้งนะ"); }
+  inp.disabled = false;
+});
+// ลบงานย่อย: เอาออกจากหน้าจอทันที แล้วส่งไปลบทีละอันเบื้องหลัง · ลบเสร็จหมดค่อยโหลดใหม่ครั้งเดียว
+let SUBQ = Promise.resolve(), SUBN = 0, SUBT = null;
+function subDelQueue(btn) {
+  const li = btn.closest("li"), id = btn.dataset.subdel;
+  li.style.opacity = ".35"; li.style.pointerEvents = "none";
+  SUBN++; clearTimeout(SUBT);
+  SUBQ = SUBQ.then(async () => {
+    try { const j = await goalAct(`a=sub_del&t=${id}`); if (j) li.remove(); else { li.style.opacity = ""; li.style.pointerEvents = ""; } }
+    catch (_) { li.style.opacity = ""; li.style.pointerEvents = ""; toast("ลบไม่สำเร็จ ลองอีกครั้งนะ"); }
+    if (--SUBN === 0) SUBT = setTimeout(() => { toast("ลบงานย่อยแล้ว"); refreshBoth().catch(() => null); }, 600);
+  });
 }
 function subClick(e, t, sh) {
   const sd = e.target.closest("[data-subdel]");
-  if (sd) return { data: `a=sub_del&t=${sd.dataset.subdel}`, btn: sd, busy: "…" };
+  if (sd) { subDelQueue(sd); return null; }   // ลบทีละหลายข้อได้ ไม่ปิดหน้าต่าง
+  const sa0 = e.target.closest("[data-subdelall]");
+  if (sa0) {
+    if (sa0.dataset.armed !== "1") { sa0.dataset.armed = "1"; sa0.textContent = "แตะอีกครั้งเพื่อลบทั้งหมด"; return null; }
+    sh.querySelectorAll("ul.subed [data-subdel]").forEach((b) => subDelQueue(b)); sa0.remove(); return null;
+  }
   const sm = e.target.closest("[data-submode]");
   if (sm) return sm.getAttribute("aria-pressed") === "true" ? null : { data: `a=sub_mode&t=${t.id}&v=${sm.dataset.submode}`, btn: sm, busy: "กำลังเปลี่ยน…" };
   const sa = e.target.closest("[data-subadd]");
@@ -894,9 +931,37 @@ function subClick(e, t, sh) {
   const v = sh.querySelector("[data-nm][aria-pressed=true]")?.dataset.nm || "";
   return { data: `a=sub_add&t=${t.id}${v ? `&v=${v}` : ""}&x=${encodeURIComponent(x)}`, btn: sa, busy: "กำลังเพิ่ม…" };
 }
+const toMin = (hm) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+const endOf = (hm, mins) => { const x = (toMin(hm) + mins) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+// 🧳 ไม่อยู่หลายวัน (ไปต่างจังหวัด ทริป สัมมนา): ช่วงนั้นคิมไม่จัดงาน
+function awaySheet() {
+  const t0 = DAYS?.today || new Date().toISOString().slice(0, 10);
+  const bg = openSheet(`<h4>🧳 ไม่อยู่หลายวัน</h4>
+    <p>ช่วงนี้คิมไม่จัดงานและกิจวัตร (ถือเป็นวันพัก) งานที่ต้องส่งช่วงนั้นคิมจัดให้ทำก่อนไป และเตือนล่วงหน้า 7, 3, 1 วัน</p>
+    <label class="fl">ไปไหน / ทำอะไร<input name="x" maxlength="60" placeholder="เช่น ไปต่างจังหวัด"></label>
+    <div class="trow"><label class="fl">ตั้งแต่<input type="date" name="f" min="${t0}" value="${t0}"></label><label class="fl">ถึง<input type="date" name="t2" min="${t0}" value="${t0}"></label></div>
+    <button class="primary" data-go>บันทึก</button>`);
+  const sh = bg.querySelector(".sheet");
+  sh.querySelector("[name=f]").addEventListener("change", (e) => { const t = sh.querySelector("[name=t2]"); t.min = e.target.value; if (t.value < e.target.value) t.value = e.target.value; });
+  sh.querySelector("[data-go]").addEventListener("click", async (e) => {
+    const f = sh.querySelector("[name=f]").value, t2 = sh.querySelector("[name=t2]").value, x = sh.querySelector("[name=x]").value.trim();
+    if (!f || !t2 || t2 < f) return toast("เลือกวันให้ถูกก่อนนะ");
+    e.target.disabled = true; e.target.textContent = "กำลังบันทึก…";
+    try { const j = await goalAct(`a=away_add&f=${f}&t2=${t2}&x=${encodeURIComponent(x || "ไม่อยู่")}`); if (!j) return; bg.remove(); toast(j.note); await refreshBoth(); }
+    catch (_) { e.target.disabled = false; e.target.textContent = "บันทึก"; toast("ทำไม่สำเร็จ ลองอีกครั้งนะ"); }
+  });
+}
+document.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-awayadd]")) { e.stopPropagation(); return awaySheet(); }
+  const del = e.target.closest("[data-awaydel]"); if (!del) return;
+  e.stopPropagation();
+  if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "แตะอีกครั้งเพื่อยกเลิก"; return; }
+  del.disabled = true;
+  try { const j = await goalAct(`a=away_del&i=${del.dataset.awaydel}`); if (j) { toast(j.note); await refreshBoth(); } } catch (_) { del.disabled = false; }
+}, true);
 function editSheet(g, t) {
   const routine = t.status === "routine";
-  const mOpts = [10, 15, 20, 30, 45, 60, 90, 120, 180];
+  const mOpts = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480, 600, 720];
   if (t.minutes && !mOpts.includes(t.minutes)) mOpts.push(t.minutes);
   const days = new Set(t.days || []);
   const bg = openSheet(`<h4>แก้${routine ? "กิจวัตร" : "งาน"}</h4><p>${escapeHtml(g.title)}</p>
@@ -908,7 +973,8 @@ function editSheet(g, t) {
       <label class="fl">ถ้าไม่เลือกวัน: สัปดาห์ละกี่ครั้ง<select name="pw">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<option ${n === (t.per_week || 1) ? "selected" : ""}>${n}</option>`).join("")}</select></label>`
     : `<label class="fl">กำหนดส่ง<input type="date" name="due" value="${t.due || ""}" min="${GDATA.today}"></label>
       ${t.kind === "group" ? `<p>งานนี้แตกเป็นขั้นแล้ว คิมจัดวันให้ทีละขั้น (แก้วัน/เวลาที่งานย่อยแต่ละขั้น)</p>` : `<label class="fl">ทำวันไหน${t.locked ? " (ล็อกไว้)" : t.est ? ` (ตอนนี้คิมจัดไว้ ${thDate(t.est)})` : ""}<input type="date" name="on" value="${t.locked || ""}" min="${GDATA.today}"></label>
-      <label class="fl">เวลา (ถ้ามีนัดชัดเจน · เว้นว่าง = ให้คิมจัดเวลาให้)<input type="time" name="at" value="${(t.fixed?.at || "").slice(0, 5)}"></label>
+      <div class="trow"><label class="fl">เวลาเริ่ม (ถ้ามีนัดชัดเจน · เว้นว่าง = ให้คิมจัดให้)<input type="time" name="at" value="${(t.fixed?.at || "").slice(0, 5)}"></label>
+      <label class="fl">ถึง<input type="time" name="to" value="${t.fixed?.at && t.minutes ? endOf(t.fixed.at.slice(0, 5), t.minutes) : ""}"></label></div>
       ${t.locked ? '<button data-auto>ปลดล็อก ให้คิมหาวันว่างเอง</button>' : ""}`}`}
     <p class="sh">ความสำคัญ</p><div class="seg">${[[1, "❗ สำคัญ"], [2, "ปกติ"], [3, "ว่างค่อยทำ"]].map(([k, l]) => `<button data-pr="${k}" aria-pressed="${(t.pri ?? 2) === k}">${l}</button>`).join("")}</div>
     <p class="sh">ความยาก</p><div class="seg">${[["easy", "🪶 ง่าย"], ["medium", "ปานกลาง"], ["hard", "🧗 ยาก"]].map(([k, l]) => `<button data-ef="${k}" aria-pressed="${(t.effort ?? "medium") === k}">${l}</button>`).join("")}</div>
@@ -957,7 +1023,8 @@ function editSheet(g, t) {
       const due = sh.querySelector("[name=due]").value, on = sh.querySelector("[name=on]")?.value ?? "";
       if (due !== (t.due || "")) q.set("due", due || "none");
       if (on && on !== (t.locked || "")) q.set("on", on);
-      const at = sh.querySelector("[name=at]")?.value ?? "";
+      const at = sh.querySelector("[name=at]")?.value ?? "", to = sh.querySelector("[name=to]")?.value ?? "";
+      if (at && to) { const d = (toMin(to) - toMin(at) + 1440) % 1440; if (d >= 5 && d !== t.minutes) q.set("m", d); }   // นัดยาว เช่น 10:00–15:00 = 5 ชม.
       if (at !== (t.fixed?.at || "").slice(0, 5)) { q.set("at", at || "none"); if (at && !on && !t.locked) q.set("on", t.est && t.est >= GDATA.today ? t.est : GDATA.today); }
     }
     const pr = Number(sh.querySelector("[data-pr][aria-pressed=true]")?.dataset.pr), ef = sh.querySelector("[data-ef][aria-pressed=true]")?.dataset.ef;
@@ -1049,9 +1116,18 @@ function addSheet(g) {
   const bg = openSheet(`<h4>เพิ่มงานใน "${escapeHtml(g.title)}"</h4><p>พิมพ์บรรทัดละ 1 งาน ใส่หลายงานพร้อมกันได้ เพิ่มเสร็จค่อยกด "ให้คิมช่วยดู" ก็ได้</p>
     <div class="seg"><button data-k="goal" aria-pressed="true">งานทีละขั้น</button><button data-k="routine" aria-pressed="false">กิจวัตร</button></div>
     <label class="fl">ชื่องาน<textarea rows="4" placeholder="เช่น&#10;จองตั๋วเครื่องบิน&#10;หาที่พักโอซาก้า&#10;คิดงบค่าใช้จ่าย"></textarea></label>
-    <label class="fl">ใช้เวลาต่องาน (ประมาณ)<select name="m">${[15, 30, 45, 60, 90, 120].map((m) => `<option value="${m}" ${m === 30 ? "selected" : ""}>${fmtM(m) || m + " นาที"}</option>`).join("")}</select></label>
+    <label class="fl">ใช้เวลาต่องาน (ประมาณ)<select name="m">${[10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480].map((m) => `<option value="${m}" ${m === 30 ? "selected" : ""}>${fmtM(m) || m + " นาที"}</option>`).join("")}</select></label>
     <div data-only="goal"><label class="fl">กำหนดส่ง (ถ้ามี)<input type="date" name="due" min="${GDATA?.today || ""}"></label>
-      <label class="fl">อยากทำวันไหน (ไม่ใส่ = ให้คิมหาวันว่างให้)<input type="date" name="on" min="${GDATA?.today || ""}"></label></div>
+      <label class="fl">อยากทำวันไหน (ไม่ใส่ = ให้คิมหาวันว่างให้)<input type="date" name="on" min="${GDATA?.today || ""}"></label>
+      <details class="more addmore"><summary>➕ รายละเอียดเพิ่มเติม (ใส่ตอนนี้เลยก็ได้)</summary>
+        <div class="trow"><label class="fl">เวลาเริ่ม (ถ้ามีนัด)<input type="time" name="at"></label><label class="fl">ถึง<input type="time" name="to"></label></div>
+        <p class="sh">ความสำคัญ</p><div class="seg">${[[1, "❗ สำคัญ"], [2, "ปกติ"], [3, "ว่างค่อยทำ"]].map(([k, l]) => `<button data-pr="${k}" aria-pressed="${k === 2}">${l}</button>`).join("")}</div>
+        <p class="sh">ความยาก</p><div class="seg">${[["easy", "🪶 ง่าย"], ["medium", "ปานกลาง"], ["hard", "🧗 ยาก"]].map(([k, l]) => `<button data-ef="${k}" aria-pressed="${k === "medium"}">${l}</button>`).join("")}</div>
+        <p class="ehint">ถ้าพิมพ์ชื่องานเดียว ใส่โน้ตกับงานย่อยได้ด้วย</p>
+        <label class="fl">📝 โน้ต / รายละเอียด<textarea name="note" rows="3" maxlength="4000" placeholder="คำถามที่จะถาม ของที่ต้องเตรียม ลิงก์"></textarea></label>
+        <label class="fl">🧩 งานย่อย (บรรทัดละ 1 อย่าง · ใส่วันท้ายบรรทัดได้ เช่น 17/12)<textarea name="subs" rows="3" maxlength="1500" placeholder="หาข้อมูล 17/12&#10;จำสคริปต์&#10;ทำสไลด์"></textarea></label>
+        <div class="seg"><button data-nm="seq" aria-pressed="true">🧩 แยกวันตามลำดับ</button><button data-nm="check" aria-pressed="false">☑️ ทำรวดเดียว</button></div>
+      </details></div>
     <div data-only="routine" hidden><p>ทำวันไหนบ้าง (ไม่เลือก = ให้คิมจัดตามจำนวนครั้ง)</p>
       <div class="days">${["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"].map((d, i) => `<button data-d="${i}" aria-pressed="false">${d}</button>`).join("")}</div>
       <label class="fl">ถ้าไม่เลือกวัน: สัปดาห์ละกี่ครั้ง<select name="pw">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<option>${n}</option>`).join("")}</select></label></div>
@@ -1062,15 +1138,28 @@ function addSheet(g) {
     if (k) { kind = k.dataset.k; bg.querySelectorAll("[data-k]").forEach((b) => b.setAttribute("aria-pressed", b === k)); bg.querySelectorAll("[data-only]").forEach((d) => (d.hidden = d.dataset.only !== kind)); return; }
     const d = e.target.closest("[data-d]");
     if (d) { d.setAttribute("aria-pressed", d.getAttribute("aria-pressed") !== "true"); return; }
+    const pe = e.target.closest("[data-pr],[data-ef],[data-nm]");
+    if (pe) { pe.parentElement.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", o === pe)); return; }
     const go = e.target.closest("[data-go]");
     if (!go) return;
-    const t = bg.querySelector("textarea").value.trim();
+    const t = bg.querySelector("textarea:not([name])").value.trim();
     if (!t) { toast("พิมพ์ชื่องานก่อนนะ"); return; }
     const q = new URLSearchParams({ a: "task_add", g: g.id, t, m: bg.querySelector("[name=m]").value, kind });
-    if (kind === "goal") { const due = bg.querySelector("[name=due]").value, on = bg.querySelector("[name=on]").value; if (due) q.set("due", due); if (on) q.set("on", on); }
+    if (kind === "goal") {
+      const due = bg.querySelector("[name=due]").value; let on = bg.querySelector("[name=on]").value;
+      const at = bg.querySelector("[name=at]").value, to = bg.querySelector("[name=to]").value;
+      if (at && !on) on = GDATA?.today || "";   // ใส่เวลาแต่ไม่ใส่วัน = วันนี้
+      if (due) q.set("due", due); if (on) q.set("on", on);
+      if (at) { q.set("at", at); if (to) { const d = (toMin(to) - toMin(at) + 1440) % 1440; if (d >= 5) q.set("m", d); } }
+      const pr = bg.querySelector("[data-pr][aria-pressed=true]")?.dataset.pr, ef = bg.querySelector("[data-ef][aria-pressed=true]")?.dataset.ef;
+      if (pr && pr !== "2") q.set("pr", pr); if (ef && ef !== "medium") q.set("ef", ef);
+      const note = bg.querySelector("[name=note]").value.trim(), subs = bg.querySelector("[name=subs]").value.trim();
+      if (note) q.set("note", note);
+      if (subs) { q.set("subs", subs); q.set("sv", bg.querySelector("[data-nm][aria-pressed=true]")?.dataset.nm || "seq"); }
+    }
     else { q.set("days", [...bg.querySelectorAll("[data-d][aria-pressed=true]")].map((b) => b.dataset.d).join(",")); q.set("pw", bg.querySelector("[name=pw]").value); }
     go.disabled = true; go.textContent = "กำลังเพิ่ม…";
-    try { const j = await goalAct(q.toString()); if (!j) return; bg.remove(); toast(j.note); await reloadGarden(); }
+    try { const j = await goalAct(q.toString()); if (!j) return; bg.remove(); toast(j.note); await refreshBoth(); }
     catch (_) { go.disabled = false; go.textContent = "เพิ่มงาน"; toast("เพิ่มไม่สำเร็จ ลองอีกครั้งนะ"); }
   });
   setTimeout(() => bg.querySelector("textarea").focus(), 50);
@@ -1256,10 +1345,18 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const fmtM = (m) => !m || m <= 5 ? "" : m >= 60 ? `${+(m / 60).toFixed(1)} ${LANG === "en" ? "h" : "ชม."}` : `${m} ${LANG === "en" ? "min" : "นาที"}`;
 function toast(msg) { if (!msg) return; const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 
+// โหลดสวน + แผนวันพร้อมกัน (เดิมรอทีละอัน)
+async function refreshBoth() {
+  const today = !document.querySelector('[data-panel="today"]').hidden;
+  DAYS = null;
+  await Promise.all([reloadGarden(true), today ? loadDays() : null]);
+}
+let DAYS_PRE = null;   // ตอนเปิดแอป: เริ่มโหลดแผนวันไปพร้อมกับสวนเลย
 async function loadDays() {
   if (DEMO) { DAYS = demoDays(); return drawDays(); }
   try {
-    const r = await fetch(`${FUNCTION_URL}?days=1`, { headers: { "x-line-id-token": ID_TOKEN } });
+    const pre = DAYS_PRE; DAYS_PRE = null;
+    const r = await (pre ?? fetch(`${FUNCTION_URL}?days=1`, { headers: { "x-line-id-token": ID_TOKEN } }));
     if (r.status === 401 && relogin()) return;
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || r.status);
@@ -1289,7 +1386,7 @@ function optimistic(data) {
   drawDays();
 }
 async function act(data) {
-  const slow = /^a=(energy|replan|lighten|dayrest|fitday|porder)/.test(data);   // พวกนี้จัดแผนใหม่ทั้งวัน ต้องรอผล
+  const slow = /^a=(energy|replan|lighten|dayrest|fitday|porder|dtype)/.test(data);   // พวกนี้จัดแผนใหม่ทั้งวัน ต้องรอผล
   if (slow && BUSY) return;
   if (DEMO) { optimistic(data); toast("(ตัวอย่าง) " + data); return; }
   optimistic(data);
@@ -1383,7 +1480,18 @@ function drawDays() {
   const nt = today && DAYS.notice;
   const noticeHtml = nt ? `<div class="notice">${escapeHtml(nt.text).replace(/\n/g, "<br>")}${nt.act ? `<button data-act="${nt.act}">${escapeHtml(nt.label || "ตกลง")}</button>` : ""}</div>` : "";
   const canRest = rel >= 0;
-  const restHtml = !canRest ? "" : d.restOv === "work" ? `<div class="restbar"><span>วันพักประจำ แต่${dayName(d.day)}ทำงานตามปกติ</span><button data-act="a=dayrest&d=${d.day}&v=auto">กลับมาพัก</button></div>`
+  const thd = (x) => `${Number(x.slice(8, 10))}/${Number(x.slice(5, 7))}`;
+  // 🏠 ประเภทวัน: แค่บันทึก ไม่ขึ้นเป็นงาน · WFH ติ๊กได้ทีละวันใน 7 วันข้างหน้า
+  const DT = { wfh: "🏠 WFH", wfh_half: "🏠 WFH ครึ่งวัน", leave: "🏖 ลาพักร้อน", leave_half: "🏖 ลาครึ่งวัน", holiday: "🎌 วันหยุด" };
+  const dts = DAYS.dtypes || {};
+  const wk = Array.from({ length: 7 }, (_, k) => { const x = new Date(Date.parse(DAYS.today) + k * 864e5).toISOString().slice(0, 10); return x; });
+  const WDN = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+  const dtypeHtml = rel >= 0 ? `<div class="dtype"><span>ประเภท${dayName(d.day)}</span>${[["", "ปกติ"], ["wfh", "🏠 WFH"], ["wfh_half", "🏠 ครึ่งวัน"], ["leave", "🏖 ลา"], ["leave_half", "🏖 ลาครึ่งวัน"], ["holiday", "🎌 หยุด"]].map(([k, l]) => `<button data-act="a=dtype&d=${d.day}&v=${k || "none"}" aria-pressed="${(dts[d.day] || "") === k}">${l}</button>`).join("")}</div>
+      <div class="wfhwk"><span>🏠 WFH 7 วันนี้</span>${wk.map((x) => `<button data-act="a=dtype&d=${x}&v=${dts[x] === "wfh" ? "wfh_half" : dts[x] === "wfh_half" ? "none" : "wfh"}" aria-pressed="${dts[x] === "wfh" || dts[x] === "wfh_half"}">${WDN[new Date(x + "T00:00:00Z").getUTCDay()]}<small>${dts[x] === "wfh_half" ? "½" : Number(x.slice(8, 10))}</small></button>`).join("")}</div>
+      <p class="ehint">แตะวัน 1 ครั้ง = WFH ทั้งวัน (ว่างเพิ่ม ~${DAYS.commute || 60} นาที) · 2 ครั้ง = ครึ่งวัน ½ (~${Math.round((DAYS.commute || 60) / 2)} นาที) · 3 ครั้ง = ยกเลิก · ลา/หยุด = เวลาว่างเท่าวันเสาร์ · แค่บันทึก ไม่ขึ้นเป็นงาน</p>` : "";
+  const dtBadge = d.dtype ? `<p class="dtbadge">${DT[d.dtype]} · ว่าง ~${fmtM(d.free) || "0 นาที"}</p>` : "";
+  const restHtml = d.away && d.restOv !== "work" ? `<div class="restbar"><span>🧳 ${escapeHtml(d.away.title)} · ${d.away.from === d.away.to ? thd(d.away.from) : `${thd(d.away.from)}–${thd(d.away.to)}`} · คิมไม่จัดงาน</span>${canRest ? `<button data-awaydel="${d.away.id}">ยกเลิกช่วงนี้</button>` : ""}</div>`
+    : !canRest ? "" : d.restOv === "work" ? `<div class="restbar"><span>วันพักประจำ แต่${dayName(d.day)}ทำงานตามปกติ</span><button data-act="a=dayrest&d=${d.day}&v=auto">กลับมาพัก</button></div>`
     : d.restWd && d.restOv !== "rest" ? `<div class="restbar"><span>🌙 ${dayName(d.day)}เป็นวันพักประจำ</span><button data-act="a=dayrest&d=${d.day}&v=work">${dayName(d.day)}ไม่พัก</button></div>`
     : d.restOv === "rest" ? `<div class="restbar"><span>🌙 ขอพัก${dayName(d.day)}แล้ว</span><button data-act="a=dayrest&d=${d.day}&v=auto">ยกเลิก ไม่พักแล้ว</button></div>` : "";
   const restLink = canRest && !d.restWd && !d.restOv ? ` · <button class="linkbtn" data-act="a=dayrest&d=${d.day}&v=rest">ขอพัก${dayName(d.day)}</button>` : "";
@@ -1407,7 +1515,7 @@ function drawDays() {
     };
     return;
   }
-  if (d.rest && !d.items.length) { v.innerHTML = `${restHtml}<p class="hint">วันพัก 🌙 พักให้เต็มที่นะ</p>`; v.onclick = clickDays(d, today); return; }
+  if (d.rest && !d.items.length) { v.innerHTML = `${restHtml}${dtBadge}<p class="hint">${d.away ? "🧳 ไปให้สนุกนะ ไม่ต้องห่วงงาน" : "วันพัก 🌙 พักให้เต็มที่นะ"}</p>`; v.onclick = clickDays(d, today); return; }
   // หน้าเรียบง่าย: ทำ N อย่างนี้ก่อน → นัดวันนี้ → (พับไว้) ถ้ามีเวลาเหลือ · เสร็จแล้ว · ตัวเลือกของวัน
   const fx = DAYS.focus, N = fx?.max || 3;
   const hasPos = open.some((x) => x.pos != null);
@@ -1440,7 +1548,7 @@ function drawDays() {
   const headTxt = !tick ? L(`${dayName(d.day)}คิมจัดไว้ ${tasks.length} อย่าง`, `${tasks.length} planned`)
     : !open.length && fin.length ? L("วันนี้ทำครบแล้ว 🎉", "All done today 🎉")
     : top.length || appts.length ? L(`วันนี้${top.length ? ` ทำ ${top.length} อย่าง` : ""}${appts.length ? `${top.length ? " +" : ""} นัด ${appts.length}` : ""} · เรียงตามเวลา`, `Today: ${top.length} tasks + ${appts.length} appointments`) : rOpen.length ? "" : L("ไม่มีงานค้างแล้ว", "Nothing left");
-  v.innerHTML = `${noticeHtml}${focusHtml}${restHtml}
+  v.innerHTML = `${noticeHtml}${focusHtml}${restHtml}${dtBadge}
     ${headTxt ? `<p class="tsec big">👉 ${headTxt}` : "<p hidden>"}${tick && topDone ? ` <span class="cnt">${L(`ทำแล้ว ${topDone}`, `${topDone} done`)}</span>` : ""}</p>
     ${line.join("")}
     ${rHtml}
@@ -1449,7 +1557,8 @@ function drawDays() {
     ${!tasks.length && !appts.length && !fin.length && !extra.length && !rAll.length ? '<p class="hint">ยังไม่มีงานในแผน</p>' : ""}
     <details class="tdone dopt"><summary>⚙︎ ${L("ตัวเลือกของวัน", "Day options")} ▾</summary>
       ${energyHtml}
-      <p class="dsum">${L("ว่าง", "Free")} ~${fmtM(d.free) || "0 นาที"}${today && DAYS.late ? " · 🌙 ยังไม่ได้ปิดวัน" : ""}${restLink}${ordBtn}${today ? ` · <button class="linkbtn" data-adderr="1">+ ${L("งานทั่วไป", "Errand")}</button>` : ""}</p>
+      ${dtypeHtml}
+      <p class="dsum">${L("ว่าง", "Free")} ~${fmtM(d.free) || "0 นาที"}${today && DAYS.late ? " · 🌙 ยังไม่ได้ปิดวัน" : ""}${restLink}${ordBtn}${today ? ` · <button class="linkbtn" data-adderr="1">+ ${L("งานทั่วไป", "Errand")}</button>` : ""} · <button class="linkbtn" data-awayadd="1">🧳 ไม่อยู่หลายวัน</button></p>
       ${legend}
       <p class="note">${L("แตะที่งานเพื่อดูโน้ต เริ่มจับเวลา บอกว่าทำไปบางส่วน หรือเลื่อนวัน", "Tap a task for notes, timer, partial, or move")}</p>
     </details>`;
@@ -1561,7 +1670,7 @@ function errandAddSheet() {
     if (!t) return toast("พิมพ์ชื่องานก่อนนะ");
     const q = new URLSearchParams({ a: "errand_add", t, due: bg.querySelector("[name=due]").value, rep: bg.querySelector("[name=rep]").value });
     go.disabled = true; go.textContent = "กำลังเพิ่ม…";
-    try { const j = await goalAct(q.toString()); if (!j) return; bg.remove(); toast(j.note); await reloadGarden(); DAYS = null; if (!document.querySelector('[data-panel="today"]').hidden) loadDays(); }
+    try { const j = await goalAct(q.toString()); if (!j) return; bg.remove(); toast(j.note); await refreshBoth(); }
     catch (_) { go.disabled = false; go.textContent = "เพิ่มงาน"; toast("เพิ่มไม่สำเร็จ ลองอีกครั้งนะ"); }
   });
   setTimeout(() => bg.querySelector("textarea").focus(), 50);
@@ -2041,6 +2150,8 @@ new MutationObserver((ms) => { if (LANG !== "en") return; for (const m of ms) fo
     if (!liff.isLoggedIn()) return liff.login();
     if (!liff.getIDToken()) return showState("ไม่ได้รับ ID token: เปิด scope openid ในแท็บ LIFF แล้วลองใหม่");
     ID_TOKEN = liff.getIDToken();
+    const wantTab = new URLSearchParams(location.search).get("tab") || (new URLSearchParams(location.search).get("liff.state") || "").match(/tab=(\w+)/)?.[1];
+    if (!wantTab || wantTab === "today") DAYS_PRE = fetch(`${FUNCTION_URL}?days=1`, { headers: { "x-line-id-token": ID_TOKEN } }).catch(() => null);
     const [profile, res] = await Promise.all([
       liff.getProfile().catch(() => null),
       fetch(FUNCTION_URL, { headers: { "x-line-id-token": liff.getIDToken() } }),
