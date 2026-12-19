@@ -229,6 +229,12 @@
   .trow { display: flex; gap: 8px; } .trow .fl { flex: 1; min-width: 0; }
   .sheet input[type="date"], .sheet input[type="time"] { width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; -webkit-appearance: none; appearance: none; }
   details.addmore { margin: 10px 0 4px; } details.addmore > summary { color: var(--leaf); font-size: 14px; padding: 6px 0; }
+  .mfl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+  .mfl small { color: var(--muted); min-width: 44px; }
+  .mfc { background: var(--sky); color: var(--leaf); border: 1px solid var(--leaf); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+  .mfc.lt { background: var(--card); color: var(--muted); border-color: var(--line); }
+  .mfnext { margin-top: 8px; } .mfnext summary { color: var(--muted); font-size: 13px; cursor: pointer; }
+  .mfm { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
   .dtype, .wfhwk { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; font-size: 13px; }
   .dtype > span, .wfhwk > span { color: var(--muted); margin-right: 2px; }
   .wfhwk > span { width: 100%; }
@@ -390,7 +396,7 @@
 // LIFF ID ไม่ต้องใส่แล้ว: หน้าสวนถามจาก garden-data เอง (ใช้ Secret LIFF_ID ใน Supabase) · ใส่ตรงนี้ก็ได้ถ้าอยากบังคับ
 let LIFF_ID = "";
 const FUNCTION_URL = "https://wprtvubpruzugrivbovf.supabase.co/functions/v1/garden-data";
-const VERSION = "v52";
+const VERSION = "v53";
 // =====================================
 
 const NS = "http://www.w3.org/2000/svg";
@@ -1816,6 +1822,21 @@ async function loadOverview(y) {
 }
 const hrs = (m) => (m / 60).toFixed(m >= 600 ? 0 : 1);
 // 🧭 เป้าปี (อยู่บนสุดของแท็บภาพรวม)
+// โฟกัสรายเดือน (ชุด 8a): เดือนนี้ทำอะไรเป็นหลัก · เดือนถัดไปพับไว้
+function monthBlock(data) {
+  const mf = data?.monthFocus || [];
+  const MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+  const ml = (m) => `${MON[Number(m.slice(5, 7)) - 1]} ${String(Number(m.slice(0, 4)) + 543).slice(2)}`;
+  const chips = (l, cls) => (l || []).map((t) => `<span class="${cls}">${escapeHtml(t)}</span>`).join("");
+  const body = (m) => `${m.focus?.length ? `<p class="mfl"><small>โฟกัส</small>${chips(m.focus, "mfc")}</p>` : ""}${m.light?.length ? `<p class="mfl"><small>ทำเบาๆ</small>${chips(m.light, "mfc lt")}</p>` : ""}${m.note ? `<p class="ysub">${escapeHtml(m.note)}</p>` : ""}`;
+  const cur = mf.find((m) => m.month === (data.today || "").slice(0, 7)), next = mf.filter((m) => m !== cur);
+  const hint = `<p class="hint" style="margin:2px 0 10px">เปลี่ยนโฟกัส พิมพ์บอกคิม เช่น "โฟกัสมกรา: อังกฤษ, Little Ledger" · เป้าที่ไม่อยู่ในโฟกัสคิมจะยังไม่ดันขึ้นมา</p>`;
+  if (!mf.length) return `<div class="ycard yempty">🎯 ยังไม่ได้ตั้งโฟกัสรายเดือน พิมพ์บอกคิม เช่น <b>โฟกัสมกรา: อังกฤษ, Little Ledger</b></div>`;
+  return `<p class="grp-h">🎯 โฟกัสเดือนนี้${cur ? ` · ${ml(cur.month)}` : ""}</p>
+    <div class="ycard">${cur ? body(cur) : `<p class="ysub">เดือนนี้ยังไม่ได้ตั้ง</p>`}
+      ${next.length ? `<details class="mfnext"><summary>เดือนถัดไป · ${next.length}</summary>${next.map((m) => `<div class="mfm"><b>${ml(m.month)}</b>${body(m)}</div>`).join("")}</details>` : ""}
+    </div>${hint}`;
+}
 function yearBlock(data) {
   if (!data) return "";
   const yg = data.yearGoals || [];
@@ -1863,7 +1884,7 @@ function drawOverview() {
   const vs = (now, before, fmt = (x) => x) => o.prev ? `<em class="vs">${L("ปีก่อนช่วงเดียวกัน", "Same period last year")} ${fmt(before)}${now > before ? " ↑" : ""}</em>` : "";
   const curM = o.year === Number(o.today.slice(0, 4)) ? Number(o.today.slice(5, 7)) : 0;
   const mNow = curM ? o.months[curM - 1] : null, mPrev = curM > 1 ? o.months[curM - 2] : null;
-  box.innerHTML = `${yearBlock(GDATA)}
+  box.innerHTML = `${monthBlock(GDATA)}${yearBlock(GDATA)}
     <div class="ov-top"><b>${L("ภาพรวมปี", "Year")} ${LANG === "en" ? o.year : o.year + 543}</b>
       <select id="ov-year" aria-label="${L("เลือกปี", "Year")}">${o.years.slice().reverse().map((y) => `<option value="${y}" ${y === o.year ? "selected" : ""}>${LANG === "en" ? y : y + 543}</option>`).join("")}</select></div>
     <div class="kpis">
@@ -1994,6 +2015,11 @@ function demoData() {
       { id: 3, goal_id: null, category: "อาหาร", kind: "image", title: "สูตรอกไก่อบสมุนไพร", summary: "• อกไก่ 200 g · โปรตีน ~46 g\n• อบ 200°C 20 นาที", source_url: null, created_at: today },
     ], errands: { todo: [{ id: 901, title: "ส่งงานกลุ่ม MBA", due: ahead(2) }, { id: 902, title: "จ่ายค่าบัตร", due: ahead(-1), repeat: 30 }], done: 7, recent: [{ id: 903, title: "ไปส่งปณ. PKF", doneAt: ahead(-1) }, { id: 904, title: "ซื้อชุดไปงานแต่ง", doneAt: ahead(-2) }] },
     stats: { jarMonth: 540, jarTotal: 1380, keptMonth: 18, promisedMonth: 22, keptTotal: 40 },
+    monthFocus: [
+      { month: "2026-12", focus: ["งานประจำ", "CMMU EN", "Lover"], light: [], note: "ทำเฉพาะงานที่มีเส้นตายจริง ไม่เริ่มโปรเจกต์เสริม" },
+      { month: "2027-01", focus: ["IELTS 7 & TOEFL ITP 550+", "Little Ledger", "Affiliate"], light: ["B & B"], note: "จองวันสอบรอบใหม่" },
+      { month: "2027-02", focus: ["IELTS 7 & TOEFL ITP 550+", "Little Ledger", "Affiliate"], light: ["B & B"] },
+    ],
     yearGoals: [
       { id: 1, title: "ไปแลกเปลี่ยน CBS เดนมาร์ก", why: "อยากใช้ชีวิตต่างประเทศสักครั้ง", measure: null, unit: null, target: null, current: null, due: "2027-09-01", goals: [11], milestones: [{ month: ahead(12), title: "สอบ TOEFL ITP ให้ได้ 550+", done: false }, { month: "2027-03-15", title: "ส่งใบสมัคร", done: false }] },
       { id: 2, title: "เงินเก็บ 400,000 บาท", why: null, measure: "เงินเก็บ (อยากได้ถึง 500k)", unit: "บาท", start: 120000, current: 152000, target: 400000, due: "2027-08-31", goals: [], milestones: [{ month: "2026-12-31", title: "เงินเก็บสะสม", target: 160000, done: false }] },
